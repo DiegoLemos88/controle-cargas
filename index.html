@@ -189,6 +189,13 @@
     font-size:12.5px; color:var(--ink-2); line-height:1.55;
   }
   .popover.pop-side{top:0; left:calc(100% + 10px); right:auto;}
+  .popover.pop-up{top:auto; bottom:calc(100% + 10px);}
+  .popover.pop-upload{width:220px; padding:8px;}
+  .popover.pop-upload h4{margin:4px 6px 6px; padding-top:2px;}
+  .upload-menu-item{display:flex; align-items:center; gap:10px; width:100%; background:none; border:none; padding:8px; border-radius:10px; cursor:pointer; font-size:13px; font-weight:600; color:var(--ink); text-align:left;}
+  .upload-menu-item:hover{background:var(--surface);}
+  .upload-menu-item .umi-icon{width:32px; height:32px; border-radius:9px; background:var(--surface); display:flex; align-items:center; justify-content:center; color:var(--ink-2); flex-shrink:0;}
+  .upload-menu-item .umi-icon svg{width:16px; height:16px;}
   .popover h4{margin:0 0 6px; font-size:13.5px; color:var(--ink); font-weight:600;}
   .popover ul{margin:0; padding-left:16px;}
   .popover li{margin-bottom:4px;}
@@ -250,6 +257,60 @@
   .card-head{display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:14px;}
   .card-head h3{font-size:15.5px; font-weight:600; margin:0; display:flex; align-items:center; gap:8px;}
   .card-head .hint{font-size:11.5px; color:var(--ink-muted); white-space:nowrap;}
+
+  /* ---------- Recebimento MP (real-time page) ---------- */
+  .rc-head{display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:18px;}
+  .rc-head h1{font-size:21px; font-weight:700; margin:0; display:flex; align-items:center; gap:12px; flex-wrap:wrap;}
+  .fresh-badge{display:inline-flex; align-items:center; gap:6px; font-size:12.5px; font-weight:700; padding:5px 12px; border-radius:99px; background:var(--good-soft); color:var(--good); font-variant-numeric:tabular-nums;}
+  .fresh-badge .dot{width:6px; height:6px; border-radius:99px; background:currentColor;}
+  .fresh-badge.warm{background:var(--warning-soft); color:var(--warning);}
+  .fresh-badge.stale{background:var(--critical-soft); color:var(--critical);}
+  .rc-kpi-row{display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:16px;}
+  @media (max-width:820px){ .rc-kpi-row{grid-template-columns:1fr;} }
+  .rc-kpi-card{background:var(--surface); border-radius:22px; padding:22px 24px;}
+  .rc-kpi-top{display:flex; align-items:center; justify-content:space-between; margin-bottom:20px;}
+  .rc-icon{width:44px; height:44px; border-radius:13px; background:var(--card-dark); color:#fff; display:flex; align-items:center; justify-content:center; flex-shrink:0;}
+  .rc-icon svg{width:21px; height:21px;}
+  .rc-kpi-value-row{display:flex; align-items:center; justify-content:space-between; gap:10px;}
+  .rc-kpi-value{font-size:42px; font-weight:700; letter-spacing:-.01em;}
+  .rc-kpi-foot{font-size:17px; font-weight:500; color:var(--ink-muted); margin-top:12px;}
+  .rc-kpi-foot b{color:var(--good); font-weight:700;}
+  .rc-kpi-foot.down b{color:var(--critical);}
+  .rc-main-grid{display:grid; grid-template-columns:1.7fr 1fr; gap:16px;}
+  @media (max-width:900px){ .rc-main-grid{grid-template-columns:1fr;} }
+  .rc-chart-head{display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:6px; flex-wrap:wrap;}
+  .rc-chart-head h3{font-size:15px; font-weight:700; margin:0;}
+  .rc-chart-head .sub{font-size:12px; color:var(--ink-muted);}
+  .rc-order-card{background:var(--card-dark); color:#fff; border-radius:22px; padding:18px 20px;}
+  .rc-order-card h3{font-size:15px; font-weight:700; margin:0 0 14px;}
+  .rc-order-table{width:100%; border-collapse:collapse; font-size:12.5px; color:#fff;}
+  .rc-order-table th{text-align:left; font-weight:600; color:#9a9a95; padding:0 0 8px; font-size:11px; text-transform:uppercase; letter-spacing:.03em;}
+  .rc-order-table td{padding:7px 0; font-variant-numeric:tabular-nums; color:#fff; font-weight:600;}
+  .rc-order-table tr.hl td{background:rgba(255,255,255,.08);}
+  .rc-order-table tr.hl td:first-child{border-radius:8px 0 0 8px;}
+  .rc-order-table tr.hl td:last-child{border-radius:0 8px 8px 0;}
+  .rc-progress-row{padding:12px 0; border-top:1px solid var(--border);}
+  .rc-progress-row:first-of-type{border-top:none; padding-top:4px;}
+  .rc-progress-top{display:flex; align-items:baseline; gap:8px; margin-bottom:7px; flex-wrap:wrap;}
+  .rc-progress-placa{font-size:13.5px; font-weight:700; font-family:var(--font-mono); letter-spacing:.02em;}
+  .rc-progress-doca{font-size:12px; color:var(--ink-muted); flex:1;}
+  .rc-progress-pct{font-size:13px; font-weight:700; color:var(--accent-ink);}
+  .rc-progress-track{height:8px; border-radius:99px; background:var(--surface-2); overflow:hidden;}
+  .rc-progress-fill{height:100%; border-radius:99px; background:var(--accent);}
+  .rc-activity-card{background:var(--surface); border-radius:22px; padding:20px 22px; margin-top:16px;}
+  .rc-activity-card h3{font-size:15px; font-weight:700; margin:0 0 6px;}
+  .rc-activity-row{display:flex; align-items:center; gap:14px; padding:10px 0; border-top:1px solid var(--border);}
+  .rc-activity-row:first-of-type{border-top:none;}
+  .rc-activity-icon{width:34px; height:34px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0; background:var(--good-soft); color:var(--good);}
+  .rc-activity-icon.lock{background:var(--critical-soft); color:var(--critical);}
+  .rc-activity-icon svg{width:15px; height:15px;}
+  .rc-activity-body{flex:1; min-width:0;}
+  .rc-activity-title{font-size:13.5px; font-weight:600;}
+  .rc-activity-time{font-size:11.5px; color:var(--ink-muted); flex-shrink:0; width:52px; font-variant-numeric:tabular-nums;}
+  .rc-activity-value{font-size:13px; font-weight:700; flex-shrink:0; width:74px; text-align:right;}
+  .rc-activity-status{font-size:11px; font-weight:700; padding:3px 9px; border-radius:99px; flex-shrink:0;}
+  .rc-activity-status.ok{background:var(--good-soft); color:var(--good);}
+  .rc-activity-status.pending{background:var(--warning-soft); color:var(--warning);}
 
   /* recent list */
   .list-rows{display:flex; flex-direction:column;}
@@ -474,6 +535,9 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
      ICONS
      ============================================================ */
   const ICON = {
+    truckOut: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h8v7H2z"/><path d="M10 11h3l2.5 2v2h-5.5"/><circle cx="5.5" cy="16.5" r="1.3"/><circle cx="13.5" cy="16.5" r="1.3"/><path d="M16 6h6M22 6l-3-3M22 6l-3 3"/></svg>',
+    truckIn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h8v7H2z"/><path d="M10 11h3l2.5 2v2h-5.5"/><circle cx="5.5" cy="16.5" r="1.3"/><circle cx="13.5" cy="16.5" r="1.3"/><path d="M22 6h-6M16 6l3-3M16 6l3 3"/></svg>',
+    meatStack: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="6" rx="1.5"/><rect x="4" y="14" width="16" height="6" rx="1.5"/></svg>',
     truck: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h10v9H3z"/><path d="M13 10h4l4 3.2V16h-8"/><circle cx="7" cy="18" r="1.6"/><circle cx="17.5" cy="18" r="1.6"/></svg>',
     sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v3M12 18.5v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2.5 12h3M18.5 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>',
     moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 119.5 4a7 7 0 0010.5 10.5z"/></svg>',
@@ -523,7 +587,12 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
   let historyMenuOpen = false;
   let confirmDeleteKey = null;
   let currentView = "dashboard"; // "dashboard" | "uploads"
+  let uploadsPageTab = "gq"; // "gq" | "portaria" | "wms"
   let helpOpen = false;
+  let uploadMenuOpen = false;
+  let rcFilterMode = "hoje"; // "hoje" | "todos" | "custom"
+  let rcFilterFrom = "";
+  let rcFilterTo = "";
   let pendingSnapshot = null; // parsed, unconfirmed
   let parseError = null;
   let loadsFilter = "";
@@ -584,6 +653,12 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
     const d = new Date(iso);
     if(isNaN(d.getTime())) return "—";
     return d.toLocaleDateString("pt-BR") + " às " + d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
+  }
+  function fmtTimeHM(iso){
+    if(!iso) return "";
+    const d = new Date(iso);
+    if(isNaN(d.getTime())) return "";
+    return String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0");
   }
   function weekdayLabelFor(iso){
     const d = new Date(iso+"T12:00:00");
@@ -665,6 +740,105 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
     m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
     if(m) return s.slice(0,10);
     return null;
+  }
+
+  // Generic reader for the "wide table with a text header row" shape shared by the
+  // Portaria and Doca (WMS) reports — finds the header row by name, then reads every
+  // row below it into objects keyed by header text, stopping at the first blank row.
+  // Looks up the fornecedor/unidade for a placa from the GQ spreadsheet's own loads
+  // (searches every day in history, not just the currently selected one).
+  function unidadeByPlaca(placa){
+    if(!placa) return "";
+    for(const h of history){
+      const match = (h.loads || []).find(l => l.placa === placa);
+      if(match && match.origem) return match.origem;
+    }
+    return "";
+  }
+
+  function findHeaderRowByNames(aoa, mustInclude){
+    for(let i=0; i<aoa.length; i++){
+      const rowUpper = (aoa[i]||[]).map(c => normStr(c).toUpperCase());
+      if(mustInclude.every(h => rowUpper.includes(h.toUpperCase()))) return i;
+    }
+    return -1;
+  }
+  // `numericHeaders` columns are read straight from the worksheet cell's raw numeric
+  // value (cell.v) instead of the formatted display text — these reports don't use
+  // Brazilian number formatting (comma decimal), so text-parsing them was unreliable.
+  function readTableRows(ws, aoa, headerRowIdx, headerNames, numericHeaders){
+    const headerRow = aoa[headerRowIdx] || [];
+    const colIdx = {};
+    headerNames.forEach(h => {
+      colIdx[h] = headerRow.findIndex(c => normStr(c).toUpperCase() === h.toUpperCase());
+    });
+    const numSet = new Set(numericHeaders || []);
+    const rows = [];
+    for(let r=headerRowIdx+1; r<aoa.length; r++){
+      const dataRow = aoa[r] || [];
+      if(dataRow.every(c => normStr(c) === "")) break;
+      const obj = {};
+      headerNames.forEach(h => {
+        const ci = colIdx[h];
+        if(ci < 0){ obj[h] = numSet.has(h) ? 0 : ""; return; }
+        if(numSet.has(h)){
+          const cell = ws[XLSX.utils.encode_cell({r, c:ci})];
+          obj[h] = (cell && typeof cell.v === "number") ? cell.v : parseNumberBR(dataRow[ci]);
+        } else {
+          obj[h] = normStr(dataRow[ci]);
+        }
+      });
+      rows.push(obj);
+    }
+    return rows;
+  }
+
+  const DOCA_HEADERS = ["Doca","Ordem Embarque","Container","Data Transporte","Tipo Ordem Transporte","Tipo Frete","Placa Veículo","Placa Carreta","Tipo Veículo","Status","Data Chegada","Peso Total","Percentual Concluído"];
+  function parseDocaWorkbook(workbook){
+    const wsName = workbook.SheetNames[0];
+    const ws = workbook.Sheets[wsName];
+    const aoa = XLSX.utils.sheet_to_json(ws, {header:1, defval:"", raw:false});
+    const headerRowIdx = findHeaderRowByNames(aoa, ["Doca","Status","Peso Total"]);
+    if(headerRowIdx === -1) throw new Error("Não encontrei o cabeçalho do relatório de Doca (colunas \"Doca\", \"Status\", \"Peso Total\"). Confira se é o arquivo certo.");
+    const rows = readTableRows(ws, aoa, headerRowIdx, DOCA_HEADERS, ["Peso Total","Percentual Concluído"]);
+    const items = rows.map(r => ({
+      doca: r["Doca"],
+      ordemEmbarque: r["Ordem Embarque"],
+      container: r["Container"],
+      placaVeiculo: r["Placa Veículo"],
+      placaCarreta: r["Placa Carreta"],
+      tipoVeiculo: r["Tipo Veículo"],
+      status: r["Status"],
+      dataChegada: r["Data Chegada"],
+      pesoTotalKg: r["Peso Total"],
+      // some rows report percent as 0-100 (e.g. 100), others as a 0-1 fraction
+      // (e.g. 0.2846 for a load still "Em Operação") — normalize the fraction case.
+      percentualConcluido: (r["Percentual Concluído"] > 0 && r["Percentual Concluído"] <= 1.5) ? r["Percentual Concluído"] * 100 : r["Percentual Concluído"],
+    })).filter(r => r.placaCarreta || r.placaVeiculo);
+    if(items.length === 0) throw new Error("Nenhuma linha encontrada abaixo do cabeçalho do relatório de Doca.");
+    return items;
+  }
+
+  const PORTARIA_HEADERS = ["ID","O.E.","Container","Lacre Container","Tipo Ordem Transporte","Placa Veículo","Placa Carreta","Veículo","Placa Veiculo Checkin","Placa Carreta Checkin","Data Checkin","Data Checkout","Status do Veiculo","Data Chegada O.T.","Faturamento Concluído","Status O.T.","Doca","Data Saída O.T."];
+  function parsePortariaWorkbook(workbook){
+    const wsName = workbook.SheetNames[0];
+    const ws = workbook.Sheets[wsName];
+    const aoa = XLSX.utils.sheet_to_json(ws, {header:1, defval:"", raw:false});
+    const headerRowIdx = findHeaderRowByNames(aoa, ["Placa Veículo","Status do Veiculo"]);
+    if(headerRowIdx === -1) throw new Error("Não encontrei o cabeçalho do relatório de Portaria (colunas \"Placa Veículo\", \"Status do Veiculo\"). Confira se é o arquivo certo.");
+    const rows = readTableRows(ws, aoa, headerRowIdx, PORTARIA_HEADERS);
+    const items = rows.map(r => ({
+      placaVeiculo: r["Placa Veículo"],
+      placaCarreta: r["Placa Carreta"],
+      statusVeiculo: r["Status do Veiculo"],
+      dataCheckin: r["Data Checkin"],
+      dataCheckout: r["Data Checkout"],
+      doca: r["Doca"],
+      statusOT: r["Status O.T."],
+      dataSaidaOT: r["Data Saída O.T."],
+    })).filter(r => r.placaCarreta || r.placaVeiculo);
+    if(items.length === 0) throw new Error("Nenhuma linha encontrada abaixo do cabeçalho do relatório de Portaria.");
+    return items;
   }
 
   function parseWorkbook(workbook){
@@ -783,13 +957,15 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
     if(!summary.hoje) summary.hoje = loads.filter(l => l.status !== "DESCARREGADA").length;
     if(!statusAnalises.total) statusAnalises.total = statusAnalises.analisada + statusAnalises.analisar + statusAnalises.trancada;
 
+    const uploadedAt = new Date().toISOString();
+
     return {
       date: reportDate,
       dateAutoDetected,
       lastShiftDate: "",
       periodo: (new Date().getHours() < 13) ? "manha" : "tarde",
       weekdayLabel: summary.anteriorLabel || weekdayLabelFor(reportDate),
-      uploadedAt: new Date().toISOString(),
+      uploadedAt,
       summary,
       statusAnalises,
       porUnidade,
@@ -802,8 +978,11 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
   /* ============================================================
      DB / DATA LAYER
      ============================================================ */
+  const LIVE_RECEBIMENTO_ID = "recebimento_mp_live";
+  let liveRecebimento = null; // {docaRows, docaUploadedAt, portariaRows, portariaUploadedAt}
+
   async function fetchHistory(){
-    const {data, error} = await supabaseClient.from("dias").select("data").order("date",{ascending:false}).limit(90);
+    const {data, error} = await supabaseClient.from("dias").select("data").neq("id", LIVE_RECEBIMENTO_ID).order("date",{ascending:false}).limit(90);
     if(error){ console.error("db fetch error", error); render(); return; }
     history = (data||[]).map(row => row.data);
     history.sort((a,b) => {
@@ -815,11 +994,25 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
     render();
   }
 
+  async function fetchLiveRecebimento(){
+    const {data, error} = await supabaseClient.from("dias").select("data").eq("id", LIVE_RECEBIMENTO_ID).maybeSingle();
+    if(error){ console.error("fetch live recebimento error", error); return; }
+    liveRecebimento = data ? data.data : null;
+    render();
+  }
+
+  async function saveLiveRecebimento(){
+    if(!dbReady) throw new Error("Banco de dados não está pronto.");
+    const {error} = await supabaseClient.from("dias").upsert({id: LIVE_RECEBIMENTO_ID, date: todayIso(), periodo: "manha", data: liveRecebimento});
+    if(error) throw new Error(error.message);
+  }
+
   function initDb(){
     dbReady = true;
     fetchHistory();
+    fetchLiveRecebimento();
     supabaseClient.channel("dias-changes")
-      .on("postgres_changes", {event:"*", schema:"public", table:"dias"}, fetchHistory)
+      .on("postgres_changes", {event:"*", schema:"public", table:"dias"}, () => { fetchHistory(); fetchLiveRecebimento(); })
       .subscribe();
     supabaseClient.auth.getSession().then(({data}) => {
       currentUser = data.session ? data.session.user : null;
@@ -902,11 +1095,49 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
     reader.onerror = () => { parseError = "Não consegui ler o arquivo. Tente novamente."; render(); };
     reader.readAsArrayBuffer(file);
   }
-  function openHiddenInput(){
+  function openHiddenInput(kind){
     const inp = document.createElement("input");
     inp.type="file"; inp.accept=".xlsx,.xls,.csv";
-    inp.onchange = e => handleFiles(e.target.files);
+    inp.onchange = e => {
+      if(kind === "portaria" || kind === "wms") handleReportFile(e.target.files, kind);
+      else handleFiles(e.target.files);
+    };
     inp.click();
+  }
+
+  function handleReportFile(fileList, kind){
+    const file = fileList && fileList[0];
+    if(!file) return;
+    if(!isOwner()){
+      alert("Somente o administrador (" + OWNER_EMAIL + ") pode enviar relatórios.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      try{
+        const data = new Uint8Array(e.target.result);
+        const wb = XLSX.read(data, {type:"array", cellDates:true});
+        liveRecebimento = liveRecebimento || {};
+        const now = new Date().toISOString();
+        if(kind === "wms"){
+          const rows = parseDocaWorkbook(wb);
+          liveRecebimento.docaRows = rows;
+          liveRecebimento.docaUploadedAt = now;
+          liveRecebimento.docaUploadLog = [{at: now, rowCount: rows.length, fileName: file.name}, ...(liveRecebimento.docaUploadLog||[])].slice(0,50);
+        } else {
+          const rows = parsePortariaWorkbook(wb);
+          liveRecebimento.portariaRows = rows;
+          liveRecebimento.portariaUploadedAt = now;
+          liveRecebimento.portariaUploadLog = [{at: now, rowCount: rows.length, fileName: file.name}, ...(liveRecebimento.portariaUploadLog||[])].slice(0,50);
+        }
+        await saveLiveRecebimento();
+        render();
+      }catch(err){
+        alert("Não consegui importar: " + (err && err.message ? err.message : String(err)));
+      }
+    };
+    reader.onerror = () => alert("Não consegui ler o arquivo. Tente novamente.");
+    reader.readAsArrayBuffer(file);
   }
 
   function exportCurrentCsv(){
@@ -1040,6 +1271,15 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
     </div>`;
   }
 
+  function renderUploadMenu(extraClass){
+    return `<div class="popover pop-upload ${extraClass||""}" id="uploadMenu" onclick="event.stopPropagation()">
+      <h4>Enviar planilha</h4>
+      <button class="upload-menu-item" data-upload-kind="gq"><span class="umi-icon">${ICON.list}</span>GQ (cargas do dia)</button>
+      <button class="upload-menu-item" data-upload-kind="portaria"><span class="umi-icon">${ICON.building}</span>Portaria</button>
+      <button class="upload-menu-item" data-upload-kind="wms"><span class="umi-icon">${ICON.box}</span>WMS (doca)</button>
+    </div>`;
+  }
+
   function renderHistoryMenu(){
     const items = history.length ? history.map(h => {
       const key = snapKey(h);
@@ -1076,7 +1316,11 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
       <button class="side-logo" id="btnScrollTop" title="Voltar ao topo">${ICON.truck}</button>
       <nav class="side-nav">
         <button class="side-item ${currentView==='dashboard'?'active':''}" id="navDashboard" title="Início">${ICON.home}</button>
-        <button class="side-item" id="btnSideUpload" title="Enviar planilha">${ICON.upload}</button>
+        <button class="side-item ${currentView==='recebimento'?'active':''}" id="navRecebimento" title="Recebimento MP em tempo real">${ICON.box}</button>
+        <div style="position:relative;">
+          <button class="side-item" id="btnSideUpload" title="Enviar planilha">${ICON.upload}</button>
+          ${uploadMenuOpen ? renderUploadMenu("pop-side") : ""}
+        </div>
         <button class="side-item ${currentView==='uploads'?'active':''}" id="navUploads" title="Histórico de envios">${ICON.clockBack}</button>
         <button class="side-item" id="navTrancadas" title="Cargas trancadas">${ICON.lock}</button>
         <button class="side-item" id="navLoads" title="Todas as cargas">${ICON.list}</button>
@@ -1098,8 +1342,12 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
   function renderMobileTabbar(){
     return `<nav class="mobile-tabbar">
       <button class="mt-item ${currentView==='dashboard'?'active':''}" id="mtDashboard" title="Início">${ICON.home}</button>
+      <button class="mt-item ${currentView==='recebimento'?'active':''}" id="mtRecebimento" title="Recebimento MP em tempo real">${ICON.box}</button>
       <button class="mt-item" id="mtTrancadas" title="Cargas trancadas">${ICON.lock}</button>
-      <button class="mt-fab" id="mtUpload" title="Enviar planilha">${ICON.upload}</button>
+      <div style="position:relative;">
+        <button class="mt-fab" id="mtUpload" title="Enviar planilha">${ICON.upload}</button>
+        ${uploadMenuOpen ? renderUploadMenu("pop-up") : ""}
+      </div>
       <button class="mt-item" id="mtLoads" title="Todas as cargas">${ICON.list}</button>
       <button class="mt-item ${currentView==='uploads'?'active':''}" id="mtUploadsPage" title="Histórico de envios">${ICON.clockBack}</button>
     </nav>`;
@@ -1447,6 +1695,178 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
     </div>`;
   }
 
+  function freshnessInfo(iso){
+    const t = iso ? new Date(iso).getTime() : NaN;
+    if(isNaN(t)) return {text:"sem envio ainda", cls:"stale"};
+    const deltaMin = Math.max(0, Math.round((Date.now()-t)/60000));
+    let text;
+    if(deltaMin < 1) text = "agora mesmo";
+    else if(deltaMin < 60) text = `há ${deltaMin} min`;
+    else { const h = Math.floor(deltaMin/60), m = deltaMin%60; text = `há ${h}h${m?" "+m+"min":""}`; }
+    let cls = "";
+    if(deltaMin > 120) cls = "stale";
+    else if(deltaMin > 30) cls = "warm";
+    return {text, cls};
+  }
+
+  const DOCA_DONE_STATUSES = ["FECHADA","OPERAÇÃO CONCLUÍDA","OPERACAO CONCLUIDA"];
+
+  function extractDateOnlyBR(s){
+    const m = normStr(s).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if(!m) return null;
+    return `${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`;
+  }
+  function inRcDateRange(dateField, from, to){
+    const d = extractDateOnlyBR(dateField);
+    if(!d) return false;
+    if(from && d < from) return false;
+    if(to && d > to) return false;
+    return true;
+  }
+
+  function renderRecebimentoPage(){
+    const allDoca = (liveRecebimento && liveRecebimento.docaRows) || [];
+    const allPortaria = (liveRecebimento && liveRecebimento.portariaRows) || [];
+    const docaFresh = freshnessInfo(liveRecebimento && liveRecebimento.docaUploadedAt);
+
+    if(allDoca.length === 0){
+      return `<div class="rc-head"><h1>Recebimento MP</h1></div>
+      <div class="empty-note" style="padding:40px 0;">Nenhum relatório de Doca importado ainda. Use o botão de enviar planilha (ícone de upload) e escolha "WMS (doca)" para começar.</div>`;
+    }
+
+    // Reference date for the period filter is the Portaria report's "Data Checkout"
+    // (when the truck left the gate), cross-referenced by plate onto each Doca row.
+    const checkoutByPlaca = {};
+    allPortaria.forEach(r => {
+      const key = r.placaCarreta || r.placaVeiculo;
+      if(key && r.dataCheckout) checkoutByPlaca[key] = r.dataCheckout;
+    });
+    const docaCheckoutDate = r => checkoutByPlaca[r.placaCarreta] || checkoutByPlaca[r.placaVeiculo] || "";
+
+    const today = todayIso();
+    const from = rcFilterMode === "hoje" ? today : (rcFilterMode === "custom" ? (rcFilterFrom || today) : "");
+    const to = rcFilterMode === "hoje" ? today : (rcFilterMode === "custom" ? (rcFilterTo || today) : "");
+    const doca = rcFilterMode === "todos" ? allDoca : allDoca.filter(r => inRcDateRange(docaCheckoutDate(r), from, to));
+    const portaria = rcFilterMode === "todos" ? allPortaria : allPortaria.filter(r => inRcDateRange(r.dataCheckout, from, to));
+
+    const filterBar = `<div class="toggle-row" style="align-items:center; flex-wrap:wrap; margin-bottom:16px;">
+      <button class="toggle-btn ${rcFilterMode==='hoje'?'active':''}" data-rc-filter="hoje">Hoje</button>
+      <button class="toggle-btn ${rcFilterMode==='todos'?'active':''}" data-rc-filter="todos">Todos os períodos</button>
+      <button class="toggle-btn ${rcFilterMode==='custom'?'active':''}" data-rc-filter="custom">Período</button>
+      ${rcFilterMode==='custom' ? `
+        <input type="date" id="rcFilterFrom" value="${esc(rcFilterFrom||today)}" style="height:34px; border-radius:8px; border:none; background:var(--surface-2); padding:0 10px; font-size:12.5px; color:var(--ink);"/>
+        <span style="font-size:12.5px; color:var(--ink-muted);">até</span>
+        <input type="date" id="rcFilterTo" value="${esc(rcFilterTo||today)}" style="height:34px; border-radius:8px; border:none; background:var(--surface-2); padding:0 10px; font-size:12.5px; color:var(--ink);"/>
+      ` : ""}
+    </div>`;
+
+    if(doca.length === 0){
+      return `<div class="rc-head">
+        <h1>Recebimento MP <span class="fresh-badge ${docaFresh.cls}"><span class="dot"></span>${esc(docaFresh.text)}</span></h1>
+      </div>
+      ${filterBar}
+      <div class="empty-note" style="padding:40px 0;">Nenhuma carga nesse período.</div>`;
+    }
+
+    // Still-in-progress trucks haven't checked out yet, so they have no Data Checkout
+    // to filter by — always shown as a live snapshot, regardless of the period filter.
+    const emOperacao = allDoca.filter(r => r.status.toUpperCase() === "EM OPERAÇÃO" || r.status.toUpperCase() === "EM OPERACAO");
+    const aguardando = allDoca.filter(r => r.status.toUpperCase().startsWith("AGUAR"));
+    const emOperacaoOuAguardando = [...emOperacao, ...aguardando];
+    const concluidas = doca.filter(r => DOCA_DONE_STATUSES.includes(r.status.toUpperCase()));
+    const canceladas = doca.filter(r => r.status.toUpperCase() === "CANCELADA");
+    const pesoConcluidoT = concluidas.reduce((s,r)=>s+(r.pesoTotalKg||0),0) / 1000;
+
+    const aguardandoCheckin = portaria.filter(r => r.statusVeiculo.toUpperCase().includes("AGUARDANDO CHECKIN")).length;
+    const aguardandoSaida = portaria.filter(r => r.statusVeiculo.toUpperCase().includes("AGUARDANDO SA")).length;
+
+    const lastConcluidas = concluidas.slice(-6).reverse();
+
+    return `<div class="rc-head">
+      <h1>Recebimento MP <span class="fresh-badge ${docaFresh.cls}"><span class="dot"></span>${esc(docaFresh.text)}</span></h1>
+    </div>
+    ${filterBar}
+
+    <div class="rc-kpi-row">
+      <div class="rc-kpi-card">
+        <div class="rc-kpi-top"><div class="rc-icon">${ICON.truckOut}</div></div>
+        <div class="rc-kpi-value-row"><div class="rc-kpi-value">${fmtInt(concluidas.length)}</div></div>
+        <div class="rc-kpi-foot">Descarregadas</div>
+      </div>
+      <div class="rc-kpi-card">
+        <div class="rc-kpi-top"><div class="rc-icon">${ICON.meatStack}</div></div>
+        <div class="rc-kpi-value-row"><div class="rc-kpi-value">${fmtKg(pesoConcluidoT)}</div></div>
+        <div class="rc-kpi-foot">Peso recebido de MP</div>
+      </div>
+      <div class="rc-kpi-card">
+        <div class="rc-kpi-top"><div class="rc-icon">${ICON.truckIn}</div></div>
+        <div class="rc-kpi-value-row"><div class="rc-kpi-value">${fmtInt(aguardando.length + emOperacao.length)}</div></div>
+        <div class="rc-kpi-foot">Analisadas</div>
+      </div>
+    </div>
+
+    <div class="rc-main-grid">
+      <div>
+        <div class="card">
+          <div class="rc-chart-head">
+            <div>
+              <h3>Em operação agora</h3>
+              <div class="sub">Progresso de descarga por carreta</div>
+            </div>
+            <span class="hint">${fmtInt(emOperacaoOuAguardando.length)} carreta${emOperacaoOuAguardando.length===1?"":"s"}</span>
+          </div>
+          ${emOperacaoOuAguardando.length ? emOperacaoOuAguardando.map(r => `
+            <div class="rc-progress-row">
+              <div class="rc-progress-top">
+                <span class="rc-progress-placa">${esc(r.placaCarreta || r.placaVeiculo || "—")}</span>
+                <span class="rc-progress-doca">${esc(unidadeByPlaca(r.placaCarreta) || unidadeByPlaca(r.placaVeiculo) || r.doca || "—")}</span>
+                <span class="rc-progress-pct">${r.percentualConcluido.toLocaleString("pt-BR",{maximumFractionDigits:1})}%</span>
+              </div>
+              <div class="rc-progress-track"><div class="rc-progress-fill" style="width:${Math.min(100, Math.max(2, r.percentualConcluido))}%"></div></div>
+            </div>`).join("") : `<div class="empty-note">Nenhuma carga em operação no momento.</div>`}
+        </div>
+
+        ${portaria.length ? `<div class="rc-activity-card">
+          <h3>Portaria (apoio)</h3>
+          <div class="rc-activity-row" style="border-top:none;">
+            <div class="rc-activity-body"><div class="rc-activity-title">Aguardando checkin no pátio</div></div>
+            <div class="rc-activity-value">${fmtInt(aguardandoCheckin)}</div>
+          </div>
+          <div class="rc-activity-row">
+            <div class="rc-activity-body"><div class="rc-activity-title">Aguardando saída do pátio</div></div>
+            <div class="rc-activity-value">${fmtInt(aguardandoSaida)}</div>
+          </div>
+        </div>` : ""}
+      </div>
+
+      <div class="rc-order-card">
+        <h3>Últimas concluídas</h3>
+        <table class="rc-order-table">
+          <thead><tr><th>Carreta</th><th>Peso</th><th>Doca</th></tr></thead>
+          <tbody>
+            ${lastConcluidas.length ? lastConcluidas.map((r,i) => `<tr class="${i===0?"hl":""}"><td>${esc(r.placaCarreta||r.placaVeiculo||"—")}</td><td>${fmtKg((r.pesoTotalKg||0)/1000)}</td><td>${esc(unidadeByPlaca(r.placaCarreta) || unidadeByPlaca(r.placaVeiculo) || r.doca || "—")}</td></tr>`).join("")
+              : `<tr><td colspan="3" style="color:#8a8a86; padding-top:10px;">Nenhuma ainda</td></tr>`}
+          </tbody>
+        </table>
+        ${canceladas.length ? `<div style="margin-top:14px; font-size:11.5px; color:#9a9a95;">${fmtInt(canceladas.length)} cancelada${canceladas.length===1?"":"s"}</div>` : ""}
+      </div>
+    </div>`;
+  }
+
+  function renderReportUploadLog(kind){
+    const log = (liveRecebimento && liveRecebimento[kind+"UploadLog"]) || [];
+    if(log.length === 0) return `<div class="empty-note" style="padding:40px 0;">Nenhum relatório de ${kind==="wms"?"WMS (doca)":"Portaria"} enviado ainda.</div>`;
+    return log.map((entry,i) => `<div class="upload-row">
+      <div class="upload-row-main">
+        <div class="upload-row-date">${esc(fmtDateTimeBR(entry.at))}${i===0?` <span class="hm-periodo">mais recente</span>`:""}</div>
+        <div class="upload-row-meta">${esc(entry.fileName||"arquivo enviado")}</div>
+      </div>
+      <div class="upload-row-stats">
+        <div><b>${fmtInt(entry.rowCount)}</b>linhas</div>
+      </div>
+    </div>`).join("");
+  }
+
   function renderUploadsPage(){
     const rows = history.map(h => {
       const key = snapKey(h);
@@ -1478,17 +1898,30 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
         </div>
       </div>`;
     }).join("");
+    const tabMeta = {
+      gq: {label:"GQ (cargas do dia)", sub:"Todas as planilhas já enviadas, por dia e período. Envie uma nova, reenvie um dia corrigido ou exclua um envio."},
+      portaria: {label:"Portaria", sub:"Histórico de relatórios de Portaria enviados. Cada envio substitui os dados ao vivo da página Recebimento MP."},
+      wms: {label:"WMS (doca)", sub:"Histórico de relatórios de Doca (WMS) enviados. Cada envio substitui os dados ao vivo da página Recebimento MP."},
+    };
     return `<div class="uploads-page">
       <div class="uploads-page-head">
         <div>
           <h1>Histórico de envios</h1>
-          <div class="m-sub">Todas as planilhas já enviadas, por dia e período. Envie uma nova, reenvie um dia corrigido ou exclua um envio.</div>
+          <div class="m-sub">${tabMeta[uploadsPageTab].sub}</div>
         </div>
-        <button class="btn-black" id="btnUploadsPageUpload" ${isOwner()?"":"disabled"} title="${isOwner()?"Enviar nova planilha":"Somente o administrador pode enviar planilhas"}">${ICON.plus}<span>Enviar nova planilha</span></button>
+        <div style="position:relative;">
+          <button class="btn-black" id="btnUploadsPageUpload" ${isOwner()?"":"disabled"} title="${isOwner()?"Enviar nova planilha":"Somente o administrador pode enviar planilhas"}">${ICON.plus}<span>Enviar nova planilha</span></button>
+          ${uploadMenuOpen ? renderUploadMenu() : ""}
+        </div>
       </div>
-      <div class="uploads-list">
+      <div class="toggle-row" style="margin-bottom:16px;">
+        <button class="toggle-btn ${uploadsPageTab==='gq'?'active':''}" data-uploads-tab="gq">${tabMeta.gq.label}</button>
+        <button class="toggle-btn ${uploadsPageTab==='portaria'?'active':''}" data-uploads-tab="portaria">${tabMeta.portaria.label}</button>
+        <button class="toggle-btn ${uploadsPageTab==='wms'?'active':''}" data-uploads-tab="wms">${tabMeta.wms.label}</button>
+      </div>
+      ${uploadsPageTab === "gq" ? `<div class="uploads-list">
         ${history.length ? rows : `<div class="empty-note" style="padding:40px 0;">Nenhuma planilha enviada ainda.</div>`}
-      </div>
+      </div>` : `<div class="uploads-list">${renderReportUploadLog(uploadsPageTab)}</div>`}
     </div>`;
   }
 
@@ -1566,7 +1999,7 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
         <div class="main-inner">
           ${renderHeader(cur)}
           ${renderReadOnlyBanner()}
-          ${currentView === "uploads" ? renderUploadsPage() : (!cur ? `<div class="empty-note" style="padding:40px 0;">Envie a planilha do dia pelo ícone de upload na barra lateral para começar a acompanhar o pátio.</div>` : `
+          ${currentView === "uploads" ? renderUploadsPage() : currentView === "recebimento" ? renderRecebimentoPage() : (!cur ? `<div class="empty-note" style="padding:40px 0;">Envie a planilha do dia pelo ícone de upload na barra lateral para começar a acompanhar o pátio.</div>` : `
             <div class="pager-row">
               <button class="pager-btn" id="btnPrevDay" ${canPrev?"":"disabled"} title="Dia anterior">${ICON.chevLeft}</button>
               <button class="pager-btn" id="btnNextDay" ${canNext?"":"disabled"} title="Próximo dia">${ICON.chevRight}</button>
@@ -1604,9 +2037,36 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
     const cur = selectedKey ? findSnapshot(selectedKey) : (history[0] || null);
 
     const btnSideUpload = $("#btnSideUpload");
-    if(btnSideUpload) btnSideUpload.onclick = () => openHiddenInput();
+    if(btnSideUpload) btnSideUpload.onclick = (e) => { e.stopPropagation(); uploadMenuOpen = !uploadMenuOpen; render(); };
     const btnUploadsPageUpload = $("#btnUploadsPageUpload");
-    if(btnUploadsPageUpload) btnUploadsPageUpload.onclick = () => openHiddenInput();
+    if(btnUploadsPageUpload) btnUploadsPageUpload.onclick = (e) => { e.stopPropagation(); uploadMenuOpen = !uploadMenuOpen; render(); };
+    document.querySelectorAll("button[data-upload-kind]").forEach(b => {
+      b.onclick = (e) => {
+        e.stopPropagation();
+        uploadMenuOpen = false;
+        const kind = b.getAttribute("data-upload-kind");
+        if(kind === "gq") openHiddenInput();
+        else if(kind === "portaria") openHiddenInput("portaria");
+        else if(kind === "wms") openHiddenInput("wms");
+        render();
+      };
+    });
+    document.querySelectorAll("button[data-rc-filter]").forEach(b => {
+      b.onclick = () => {
+        rcFilterMode = b.getAttribute("data-rc-filter");
+        if(rcFilterMode === "custom" && !rcFilterFrom){ rcFilterFrom = todayIso(); rcFilterTo = todayIso(); }
+        render();
+      };
+    });
+    const rcFilterFromInput = $("#rcFilterFrom");
+    if(rcFilterFromInput) rcFilterFromInput.onchange = (e) => { rcFilterFrom = e.target.value; render(); };
+    const rcFilterToInput = $("#rcFilterTo");
+    if(rcFilterToInput) rcFilterToInput.onchange = (e) => { rcFilterTo = e.target.value; render(); };
+
+    document.querySelectorAll("button[data-uploads-tab]").forEach(b => {
+      b.onclick = () => { uploadsPageTab = b.getAttribute("data-uploads-tab"); render(); };
+    });
+
     const btnCompactSide = $("#btnCompactSide");
     if(btnCompactSide) btnCompactSide.onclick = (e) => { e.stopPropagation(); compactMode = !compactMode; render(); };
     const btnThemeToggle = $("#btnThemeToggle");
@@ -1620,13 +2080,15 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
     const btnScrollTop = $("#btnScrollTop");
     if(btnScrollTop) btnScrollTop.onclick = () => { const m=$("#mainScroll"); if(m) m.scrollTo({top:0, behavior:"smooth"}); };
 
-    const navDashboard = $("#navDashboard"), navUploads = $("#navUploads");
+    const navDashboard = $("#navDashboard"), navUploads = $("#navUploads"), navRecebimento = $("#navRecebimento");
     if(navDashboard) navDashboard.onclick = () => { currentView = "dashboard"; render(); };
     if(navUploads) navUploads.onclick = () => { currentView = "uploads"; render(); };
-    const mtDashboard = $("#mtDashboard"), mtUploadsPage = $("#mtUploadsPage"), mtUpload = $("#mtUpload");
+    if(navRecebimento) navRecebimento.onclick = () => { currentView = "recebimento"; render(); };
+    const mtDashboard = $("#mtDashboard"), mtUploadsPage = $("#mtUploadsPage"), mtUpload = $("#mtUpload"), mtRecebimento = $("#mtRecebimento");
     if(mtDashboard) mtDashboard.onclick = () => { currentView = "dashboard"; render(); };
     if(mtUploadsPage) mtUploadsPage.onclick = () => { currentView = "uploads"; render(); };
-    if(mtUpload) mtUpload.onclick = () => openHiddenInput();
+    if(mtRecebimento) mtRecebimento.onclick = () => { currentView = "recebimento"; render(); };
+    if(mtUpload) mtUpload.onclick = (e) => { e.stopPropagation(); uploadMenuOpen = !uploadMenuOpen; render(); };
     document.querySelectorAll("button[data-view-key]").forEach(b => {
       b.onclick = () => { selectedKey = b.getAttribute("data-view-key"); currentView = "dashboard"; render(); };
     });
@@ -1825,10 +2287,10 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
       }
     };
 
-    if(historyMenuOpen || helpOpen || profileOpen){
+    if(historyMenuOpen || helpOpen || profileOpen || uploadMenuOpen){
       setTimeout(() => {
         document.addEventListener("click", function onDoc(){
-          historyMenuOpen = false; helpOpen = false; confirmDeleteKey = null; profileOpen = false;
+          historyMenuOpen = false; helpOpen = false; confirmDeleteKey = null; profileOpen = false; uploadMenuOpen = false;
           render();
           document.removeEventListener("click", onDoc);
         }, {once:true});
@@ -1878,5 +2340,6 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
   setupGlobalDnd();
   render();
   initDb();
+  setInterval(() => { if(currentView === "recebimento") render(); }, 60000);
 })();
 </script>

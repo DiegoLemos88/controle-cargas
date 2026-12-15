@@ -88,11 +88,12 @@
   }
   .side-logo svg{width:19px; height:19px;}
 
-  .side-nav{display:flex; flex-direction:column; gap:6px; align-items:center;}
+  .side-nav{display:flex; flex-direction:column; gap:4px; align-items:center;}
   .side-item{
-    width:48px; height:48px; border:none; background:transparent; color:var(--ink-2);
-    display:flex; align-items:center; justify-content:center; border-radius:15px; cursor:pointer; position:relative; flex-shrink:0;
+    width:74px; min-height:56px; padding:8px 2px 7px; border:none; background:transparent; color:var(--ink-2);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; border-radius:15px; cursor:pointer; position:relative; flex-shrink:0; font-family:inherit;
   }
+  .side-label{font-size:10px; font-weight:600; line-height:1.1; letter-spacing:-.01em; white-space:nowrap;}
   .side-item svg{width:20px; height:20px;}
   .side-item:hover{background:var(--surface-2); color:var(--ink);}
   .side-item.active{background:var(--card-dark); color:#fff;}
@@ -1752,26 +1753,26 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
     return `<aside class="sidebar">
       <button class="side-logo" id="btnScrollTop" title="Voltar ao topo">${ICON.truck}</button>
       <nav class="side-nav">
-        <button class="side-item ${currentView==='dashboard'?'active':''}" id="navDashboard" title="Início">${ICON.home}</button>
-        <button class="side-item ${currentView==='recebimento'?'active':''}" id="navRecebimento" title="Recebimento MP em tempo real">${ICON.box}</button>
+        <button class="side-item ${currentView==='dashboard'?'active':''}" id="navDashboard" title="Início">${ICON.home}<span class="side-label">Início</span></button>
+        <button class="side-item ${currentView==='recebimento'?'active':''}" id="navRecebimento" title="Recebimento MP em tempo real">${ICON.box}<span class="side-label">Recebimento</span></button>
         <div style="position:relative;">
-          <button class="side-item" id="btnSideUpload" title="Enviar planilha">${ICON.upload}</button>
+          <button class="side-item" id="btnSideUpload" title="Enviar planilha">${ICON.upload}<span class="side-label">Enviar</span></button>
           ${uploadMenuOpen ? renderUploadMenu("pop-side") : ""}
         </div>
-        <button class="side-item ${currentView==='uploads'?'active':''}" id="navUploads" title="Histórico de envios">${ICON.clockBack}</button>
-        <button class="side-item" id="navTrancadas" title="Cargas trancadas">${ICON.lock}</button>
-        <button class="side-item" id="navLoads" title="Todas as cargas">${ICON.list}</button>
+        <button class="side-item ${currentView==='uploads'?'active':''}" id="navUploads" title="Histórico de envios">${ICON.clockBack}<span class="side-label">Histórico</span></button>
+        <button class="side-item" id="navTrancadas" title="Cargas trancadas">${ICON.lock}<span class="side-label">Trancadas</span></button>
+        <button class="side-item" id="navLoads" title="Todas as cargas">${ICON.list}<span class="side-label">Cargas</span></button>
       </nav>
       <div class="side-bottom">
         <div style="position:relative;">
-          <button class="side-item" id="btnHelpSide" title="Ajuda">${ICON.help}</button>
+          <button class="side-item" id="btnHelpSide" title="Ajuda">${ICON.help}<span class="side-label">Ajuda</span></button>
           ${helpOpen ? `<div class="popover pop-side"><h4>Como usar</h4><ul>
             <li>Arraste a planilha do dia em qualquer lugar da tela, ou clique no ícone de upload.</li>
             <li>Confira o resumo detectado e confirme para salvar.</li>
             <li>Use o calendário para ver dias anteriores.</li>
           </ul></div>` : ""}
         </div>
-        <button class="side-item ${compactMode?'active':''}" id="btnCompactSide" title="Densidade compacta">${ICON.gear}</button>
+        <button class="side-item ${compactMode?'active':''}" id="btnCompactSide" title="Densidade compacta">${ICON.gear}<span class="side-label">Compacto</span></button>
       </div>
     </aside>`;
   }

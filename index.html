@@ -260,6 +260,11 @@
   .card-head{display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:14px;}
   .card-head h3{font-size:15.5px; font-weight:600; margin:0; display:flex; align-items:center; gap:8px;}
   .card-head .hint{font-size:11.5px; color:var(--ink-muted); white-space:nowrap;}
+  .ch-actions{display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:flex-end;}
+  .btn-export{display:inline-flex; align-items:center; gap:6px; height:30px; padding:0 12px; border-radius:99px; border:1px solid var(--border-card); background:var(--shell); color:var(--ink); font-family:inherit; font-size:12px; font-weight:600; cursor:pointer; white-space:nowrap;}
+  .btn-export svg{width:14px; height:14px;}
+  .btn-export:hover{background:var(--accent-soft); color:var(--accent-ink); border-color:transparent;}
+  .rc-order-card .btn-export{background:rgba(255,255,255,.08); color:#fff; border-color:rgba(255,255,255,.18);}
 
   /* ---------- Recebimento MP (real-time page) ---------- */
   .rc-head{display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:18px;}
@@ -746,6 +751,22 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
     const n = parseFloat(s);
     return isNaN(n) ? 0 : n;
   }
+  // Número em texto vindo de relatórios que misturam formatos:
+  // "26.747,787" / "1.234" (pt-BR) ou "26747.787" (ponto decimal).
+  function parseNumberAuto(s){
+    s = normStr(s);
+    if(!s) return 0;
+    if(/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s) || s.includes(",")) return parseNumberBR(s);
+    const n = parseFloat(s);
+    return isNaN(n) ? 0 : n;
+  }
+  // Envios antigos do WMS gravaram "26747.787" como 26747787 (decimal perdido).
+  // Nenhuma carreta passa de 100 t, então valores acima disso são corrigidos ao ler.
+  function fixPesoDocaKg(kg){
+    let v = Number(kg) || 0;
+    while(v > 100000) v = v / 1000;
+    return v;
+  }
   function fmtInt(n){ return Number(n||0).toLocaleString("pt-BR"); }
   function fmtKg(n){
     return Number(n||0).toLocaleString("pt-BR",{maximumFractionDigits:1}) + " t";
@@ -890,7 +911,7 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
         if(ci < 0){ obj[h] = numSet.has(h) ? 0 : ""; return; }
         if(numSet.has(h)){
           const cell = ws[XLSX.utils.encode_cell({r, c:ci})];
-          obj[h] = (cell && typeof cell.v === "number") ? cell.v : parseNumberBR(dataRow[ci]);
+          obj[h] = (cell && typeof cell.v === "number") ? cell.v : parseNumberAuto(dataRow[ci]);
         } else {
           obj[h] = normStr(dataRow[ci]);
         }
@@ -917,7 +938,7 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
       tipoVeiculo: r["Tipo Veículo"],
       status: r["Status"],
       dataChegada: r["Data Chegada"],
-      pesoTotalKg: r["Peso Total"],
+      pesoTotalKg: fixPesoDocaKg(r["Peso Total"]),
       // some rows report percent as 0-100 (e.g. 100), others as a 0-1 fraction
       // (e.g. 0.2846 for a load still "Em Operação") — normalize the fraction case.
       percentualConcluido: (r["Percentual Concluído"] > 0 && r["Percentual Concluído"] <= 1.5) ? r["Percentual Concluído"] * 100 : r["Percentual Concluído"],
@@ -1226,6 +1247,7 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
     const {data, error} = await supabaseClient.from("dias").select("data").eq("id", LIVE_RECEBIMENTO_ID).maybeSingle();
     if(error){ console.error("fetch live recebimento error", error); return; }
     liveRecebimento = data ? data.data : null;
+    if(liveRecebimento && liveRecebimento.docaRows) liveRecebimento.docaRows.forEach(r => { r.pesoTotalKg = fixPesoDocaKg(r.pesoTotalKg); });
     render();
   }
 
@@ -1402,6 +1424,178 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     URL.revokeObjectURL(url);
   }
+
+  /* ============================================================
+     EXPORTAR PLANILHA (.xlsx) — cada quadro exporta exatamente o que mostra
+     ============================================================ */
+  function exportBtn(key){
+    return `<button class="btn-export" data-export="${key}" title="Baixar estes dados em planilha Excel (.xlsx)">${ICON.download}<span>Exportar planilha</span></button>`;
+  }
+  // Data ISO -> número de série do Excel (sem fuso horário), exibido como dd/mm/aaaa
+  function isoToExcelSerial(iso){
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso||"");
+    if(!m) return null;
+    return (Date.UTC(+m[1], +m[2]-1, +m[3]) - Date.UTC(1899, 11, 30)) / 86400000;
+  }
+  const XL_FMT = {int:"#,##0", t1:"#,##0.0", t2:"#,##0.00", kg:"#,##0", pct:"0.0%", date:"dd/mm/yyyy"};
+  function xlCell(v, type){
+    if(v === undefined || v === null || v === "") return "";
+    if(type === "date") return isoToExcelSerial(v) ?? String(v);
+    if(XL_FMT[type]) return typeof v === "number" && isFinite(v) ? v : (parseNumberBR(v) || "");
+    return String(v);
+  }
+  // sheets: [{name, title, subtitle, columns:[{header,key,type,width}], rows:[{}], totals:{key:valor}}]
+  function downloadXlsx(fileBase, sheets){
+    const wb = XLSX.utils.book_new();
+    const used = new Set();
+    sheets.forEach(sh => {
+      const cols = sh.columns;
+      const gerado = "Gerado em " + new Date().toLocaleString("pt-BR") + " · Controle de Carretas";
+      const aoa = [[sh.title], [sh.subtitle ? sh.subtitle + " · " + gerado : gerado], [], cols.map(c => c.header)];
+      sh.rows.forEach(r => aoa.push(cols.map(c => xlCell(r[c.key], c.type))));
+      if(sh.totals) aoa.push(cols.map((c, i) => i === 0 ? "Total" : (sh.totals[c.key] !== undefined ? xlCell(sh.totals[c.key], c.type) : "")));
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      const firstData = 4, lastRow = aoa.length - 1;
+      for(let r = firstData; r <= lastRow; r++){
+        cols.forEach((c, ci) => {
+          const cell = ws[XLSX.utils.encode_cell({r, c:ci})];
+          if(cell && cell.t === "n" && XL_FMT[c.type]) cell.z = XL_FMT[c.type];
+        });
+      }
+      ws["!cols"] = cols.map(c => ({wch: c.width || Math.max(12, c.header.length + 3)}));
+      ws["!merges"] = [{s:{r:0,c:0}, e:{r:0,c:Math.max(0, cols.length-1)}}, {s:{r:1,c:0}, e:{r:1,c:Math.max(0, cols.length-1)}}];
+      if(sh.rows.length) ws["!autofilter"] = {ref: XLSX.utils.encode_range({s:{r:3,c:0}, e:{r:3 + sh.rows.length, c:cols.length-1}})};
+      let name = String(sh.name || "Dados").replace(/[\[\]:*?\/\\]/g, " ").slice(0, 31);
+      while(used.has(name)) name = name.slice(0, 28) + " " + used.size;
+      used.add(name);
+      XLSX.utils.book_append_sheet(wb, ws, name);
+    });
+    const safe = fileBase.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\w\-]+/g, "_");
+    XLSX.writeFile(wb, safe + ".xlsx");
+  }
+  const STATUS_LABEL_XL = {ANALISAR:"Apta a analisar", ANALISADA:"Analisada", TRANCADA:"Trancada", DESCARREGADA:"Descarregada"};
+
+  function curSnapshot(){ return selectedKey ? findSnapshot(selectedKey) : (history[0] || null); }
+
+  const EXPORTS = {
+    fornecedores(){
+      const cur = curSnapshot(); if(!cur) return;
+      const rows = (cur.porUnidade||[]).slice().sort((a,b)=>b.qtd-a.qtd).map(u => ({nome:u.nome, qtd:u.qtd}));
+      downloadXlsx(`fornecedores_patio_${cur.date}`, [{name:"Fornecedores no pátio", title:"Fornecedores no pátio",
+        subtitle:`Relatório GQ de ${fmtDateBR(cur.date)}`,
+        columns:[{header:"Fornecedor", key:"nome", width:34}, {header:"Carretas", key:"qtd", type:"int"}],
+        rows, totals:{qtd: cur.porUnidadeTotal || rows.reduce((s,r)=>s+r.qtd,0)}}]);
+    },
+    produtos(){
+      const cur = curSnapshot(); if(!cur) return;
+      const ref = produtosReferencia(cur);
+      if(ref.fonte === "611"){
+        const dia = dias611()[ref.refIso];
+        const rows = dia.produtos.map(p => ({cod:p.cod, nome:p.nome, caixas:p.caixas, peso:p.pesoKg/1000, pct: dia.pesoKg ? p.pesoKg/dia.pesoKg : 0}));
+        downloadXlsx(`produtos_descarregados_${ref.refIso}`, [{name:"Produtos descarregados", title:`Produtos descarregados em ${fmtDateBR(ref.refIso)}`,
+          subtitle:"Fonte: relatório 611 (código de produto)",
+          columns:[{header:"Cód. produto", key:"cod", width:14}, {header:"Produto", key:"nome", width:60}, {header:"Caixas", key:"caixas", type:"int"}, {header:"Peso (t)", key:"peso", type:"t1"}, {header:"% do dia", key:"pct", type:"pct"}],
+          rows, totals:{caixas: dia.caixas, peso: dia.pesoKg/1000, pct: 1}}]);
+      } else {
+        const rows = ref.lista.map(p => ({nome:p.nome, peso:p.peso}));
+        downloadXlsx(`produtos_patio_${cur.date}`, [{name:"Produtos no pátio", title:"Produtos por peso (no pátio)",
+          subtitle:`Fonte: GQ de ${fmtDateBR(cur.date)} — cargas ainda não descarregadas`,
+          columns:[{header:"Produto", key:"nome", width:60}, {header:"Peso (t)", key:"peso", type:"t1"}],
+          rows, totals:{peso: rows.reduce((s,r)=>s+r.peso,0)}}]);
+      }
+    },
+    trancadasRecentes(){
+      const cur = curSnapshot(); if(!cur) return;
+      const desc = new Set((cur.loads||[]).filter(l => l.status === "DESCARREGADA").map(l => l.placa));
+      const rows = (cur.trancadas||[]).filter(t => !desc.has(t.placa)).map(t => ({unidade:t.unidade, placa:t.placa, chegada:t.chegada, dias: daysLocked(t.chegada), grupo: t.grupo==="grupo"?"Grupo":"Terceiros", motivo:t.status}));
+      downloadXlsx(`cargas_trancadas_recentes_${cur.date}`, [{name:"Trancadas recentes", title:"Cargas trancadas recentes",
+        subtitle:`Relatório GQ de ${fmtDateBR(cur.date)}`,
+        columns:[{header:"Unidade / fornecedor", key:"unidade", width:30}, {header:"Placa", key:"placa", width:12}, {header:"Chegada", key:"chegada"}, {header:"Dias trancada", key:"dias", type:"int"}, {header:"Origem", key:"grupo"}, {header:"Motivo", key:"motivo", width:40}],
+        rows}]);
+    },
+    trancadas(){
+      const cur = curSnapshot(); if(!cur) return;
+      let list = cur.trancadas || [];
+      if(trancadasTab !== "todas") list = list.filter(t => t.grupo === trancadasTab);
+      const rows = list.map(t => ({unidade:t.unidade, placa:t.placa, chegada:t.chegada, grupo: t.grupo==="grupo"?"Grupo":"Terceiros", motivo:t.status}));
+      const filtro = {todas:"Todas", grupo:"Grupo", terceiros:"Terceiros"}[trancadasTab];
+      downloadXlsx(`cargas_trancadas_${cur.date}`, [{name:"Cargas trancadas", title:"Todas as cargas trancadas",
+        subtitle:`Relatório GQ de ${fmtDateBR(cur.date)} · filtro: ${filtro}`,
+        columns:[{header:"Unidade / fornecedor", key:"unidade", width:30}, {header:"Placa", key:"placa", width:12}, {header:"Chegada", key:"chegada"}, {header:"Origem", key:"grupo"}, {header:"Motivo", key:"motivo", width:40}],
+        rows}]);
+    },
+    loads(){
+      const cur = curSnapshot(); if(!cur) return;
+      let rows = cur.loads || [];
+      if(loadsStatusFilter === "liberadas") rows = rows.filter(l => l.status === "ANALISADA" || l.status === "ANALISAR");
+      else if(loadsStatusFilter) rows = rows.filter(l => l.status === loadsStatusFilter);
+      if(loadsFilter.trim()){ const q = loadsFilter.trim().toUpperCase(); rows = rows.filter(l => (l.placa+" "+l.origem+" "+l.produtos+" "+l.sif).toUpperCase().includes(q)); }
+      const filtros = [loadsStatusFilter ? "status: " + (loadsStatusFilter==="liberadas" ? "Liberadas" : (STATUS_LABEL_XL[loadsStatusFilter]||loadsStatusFilter)) : "", loadsFilter.trim() ? `busca: "${loadsFilter.trim()}"` : ""].filter(Boolean).join(" · ");
+      downloadXlsx(`cargas_do_dia_${cur.date}`, [{name:"Cargas do dia", title:"Todas as cargas do dia",
+        subtitle:`Relatório GQ de ${fmtDateBR(cur.date)}${filtros ? " · " + filtros : ""}`,
+        columns:[{header:"Fornecedor", key:"origem", width:26}, {header:"Chegada", key:"dataChegada"}, {header:"SIF", key:"sif"}, {header:"Habilitação", key:"habilitacao", width:16}, {header:"Produto", key:"produtos", width:40}, {header:"Placa", key:"placa", width:12}, {header:"Peso (t)", key:"peso", type:"t2"}, {header:"Status", key:"statusLbl", width:16}, {header:"Temp", key:"temp"}, {header:"Obs. / Motivo", key:"obs", width:40}],
+        rows: rows.map(l => ({...l, peso: l.peso || "", statusLbl: STATUS_LABEL_XL[l.status] || l.status})),
+        totals:{peso: rows.reduce((s,l)=>s+(l.peso||0),0)}}]);
+    },
+    desc611(){
+      const cur = curSnapshot(); if(!cur) return;
+      const refIso = ref611Date(cur), dia = refIso ? dias611()[refIso] : null;
+      if(!dia) return;
+      const q = desc611Filter.trim().toUpperCase();
+      const sub = `Fonte: relatório 611 · ${fmtInt(dia.cargas)} cargas${q ? ` · busca: "${desc611Filter.trim()}"` : ""}`;
+      if(desc611Mode === "oe" && dia.porOE){
+        const cargas = dia.porOE.map(c => ({...c, ...cargaByOE(c.oe)}))
+          .filter(c => !q || (c.oe+" "+c.placa+" "+c.fornecedor+" "+c.doca+" "+c.produtos.map(p=>p.cod+" "+p.nome).join(" ")).toUpperCase().includes(q));
+        const resumo = cargas.map(c => ({oe:c.oe, placa:c.placa, fornecedor:c.fornecedor, doca:c.doca, tipo:c.tipo, nprod:c.produtos.length, caixas:c.caixas, peso:c.pesoKg}));
+        const itens = cargas.flatMap(c => c.produtos.map(p => ({oe:c.oe, placa:c.placa, fornecedor:c.fornecedor, tipo:c.tipo, cod:p.cod, nome:p.nome, caixas:p.caixas, peso:p.pesoKg})));
+        const tot = {caixas: resumo.reduce((s,r)=>s+r.caixas,0), peso: resumo.reduce((s,r)=>s+r.peso,0)};
+        downloadXlsx(`descarregado_por_carga_${refIso}`, [
+          {name:"Por carga (O.E.)", title:`Descarregado em ${fmtDateBR(refIso)} — por carga (O.E.)`, subtitle:sub,
+            columns:[{header:"O.E.", key:"oe"}, {header:"Placa", key:"placa"}, {header:"Fornecedor", key:"fornecedor", width:26}, {header:"Doca", key:"doca", width:22}, {header:"Tipo", key:"tipo", width:14}, {header:"Nº produtos", key:"nprod", type:"int"}, {header:"Caixas", key:"caixas", type:"int"}, {header:"Peso (kg)", key:"peso", type:"kg"}],
+            rows:resumo, totals:tot},
+          {name:"Produtos por carga", title:`Descarregado em ${fmtDateBR(refIso)} — produtos de cada carga`, subtitle:sub,
+            columns:[{header:"O.E.", key:"oe"}, {header:"Placa", key:"placa"}, {header:"Fornecedor", key:"fornecedor", width:26}, {header:"Tipo", key:"tipo", width:14}, {header:"Cód. produto", key:"cod", width:14}, {header:"Produto", key:"nome", width:60}, {header:"Caixas", key:"caixas", type:"int"}, {header:"Peso (kg)", key:"peso", type:"kg"}],
+            rows:itens, totals:tot},
+        ]);
+      } else {
+        const prods = q ? dia.produtos.filter(p => (p.cod+" "+p.nome).toUpperCase().includes(q)) : dia.produtos;
+        downloadXlsx(`descarregado_por_produto_${refIso}`, [{name:"Por produto", title:`Descarregado em ${fmtDateBR(refIso)} — por produto`, subtitle:sub,
+          columns:[{header:"Cód. produto", key:"cod", width:14}, {header:"Produto", key:"nome", width:60}, {header:"Caixas", key:"caixas", type:"int"}, {header:"Peso (kg)", key:"peso", type:"kg"}, {header:"% do dia", key:"pct", type:"pct"}],
+          rows: prods.map(p => ({cod:p.cod, nome:p.nome, caixas:p.caixas, peso:p.pesoKg, pct: dia.pesoKg ? p.pesoKg/dia.pesoKg : 0})),
+          totals:{caixas: prods.reduce((s,p)=>s+p.caixas,0), peso: prods.reduce((s,p)=>s+p.pesoKg,0), pct: dia.pesoKg ? prods.reduce((s,p)=>s+p.pesoKg,0)/dia.pesoKg : 0}}]);
+      }
+    },
+    anDias(){
+      const {datas, dias} = analise611Data();
+      if(!datas.length) return;
+      const rows = dias.map((d, i) => { const prev = dias[i-1]; return {date:d.date, sem: weekdayLabelFor(d.date).toLowerCase(), cargas:d.cargas, caixas:d.caixas, compra:d.compra, transf:d.transf, total:d.total, delta: prev && prev.total ? d.total/prev.total - 1 : ""}; });
+      downloadXlsx(`analise_611_dia_a_dia_${datas[0]}_a_${datas[datas.length-1]}`, [{name:"Dia a dia", title:`Peso descarregado por dia${anProduto ? " — produto " + anProduto : ""}`,
+        subtitle:`Período ${fmtDateBR(datas[0])} a ${fmtDateBR(datas[datas.length-1])} · fonte: relatório 611`,
+        columns:[{header:"Data", key:"date", type:"date"}, {header:"Dia da semana", key:"sem", width:14}, {header:"Cargas", key:"cargas", type:"int"}, {header:"Caixas", key:"caixas", type:"int"}, {header:"Compra (t)", key:"compra", type:"t1"}, {header:"Transferência (t)", key:"transf", type:"t1", width:18}, {header:"Total (t)", key:"total", type:"t1"}, {header:"vs dia anterior", key:"delta", type:"pct", width:16}],
+        rows, totals:{cargas: rows.reduce((s,r)=>s+r.cargas,0), caixas: rows.reduce((s,r)=>s+r.caixas,0), compra: rows.reduce((s,r)=>s+r.compra,0), transf: rows.reduce((s,r)=>s+r.transf,0), total: rows.reduce((s,r)=>s+r.total,0)}}]);
+    },
+    anMapa(){
+      const {datas, produtos} = analise611Data();
+      if(!datas.length) return;
+      const totAll = produtos.reduce((s,p)=>s+p.total,0);
+      const columns = [{header:"Cód. produto", key:"cod", width:14}, {header:"Produto", key:"nome", width:56},
+        ...datas.map((d, i) => ({header:`${shortDateWithWeekday(d)} ${weekdayLabelFor(d).slice(0,3).toLowerCase()}`, key:"d"+i, type:"t1", width:11})),
+        {header:"Total (t)", key:"total", type:"t1"}, {header:"% do período", key:"pct", type:"pct", width:14}, {header:"Dias com descarga", key:"ndias", type:"int", width:18}];
+      const rows = produtos.map(p => { const r = {cod:p.cod, nome:p.nome, total:p.total, pct: totAll ? p.total/totAll : 0, ndias: p.porDia.filter(v=>v>0).length}; p.porDia.forEach((v,i) => r["d"+i] = v > 0 ? v : ""); return r; });
+      const totals = {total: totAll, pct: 1};
+      datas.forEach((d, i) => totals["d"+i] = produtos.reduce((s,p)=>s+p.porDia[i],0));
+      downloadXlsx(`analise_611_produto_x_dia_${datas[0]}_a_${datas[datas.length-1]}`, [{name:"Produto x dia", title:"Mapa por código de produto × dia (peso em toneladas)",
+        subtitle:`Período ${fmtDateBR(datas[0])} a ${fmtDateBR(datas[datas.length-1])} · fonte: relatório 611 · célula vazia = sem descarga`,
+        columns, rows, totals}]);
+    },
+    recebimento(){
+      const {concluidas, periodo} = recebimentoConcluidas();
+      const rows = concluidas.slice().reverse().map(r => ({placa: r.placaCarreta || r.placaVeiculo, veiculo: r.placaVeiculo, oe: r.ordemEmbarque, fornecedor: unidadeByPlaca(r.placaCarreta) || unidadeByPlaca(r.placaVeiculo), doca: r.doca, chegada: r.dataChegada, status: r.status, peso: (r.pesoTotalKg||0)/1000}));
+      downloadXlsx(`recebimento_mp_concluidas`, [{name:"Concluídas", title:"Recebimento MP — cargas concluídas", subtitle:`Período: ${periodo} · fonte: WMS (doca)`,
+        columns:[{header:"Placa carreta", key:"placa", width:14}, {header:"Placa veículo", key:"veiculo", width:14}, {header:"O.E.", key:"oe"}, {header:"Fornecedor", key:"fornecedor", width:26}, {header:"Doca", key:"doca", width:22}, {header:"Data chegada", key:"chegada", width:20}, {header:"Status", key:"status", width:20}, {header:"Peso (t)", key:"peso", type:"t1"}],
+        rows, totals:{peso: rows.reduce((s,r)=>s+r.peso,0)}}]);
+    },
+  };
 
   async function shareApp(btn){
     const url = window.location.href;
@@ -1732,7 +1926,7 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
     return `<div class="card">
       <div class="card-head">
         <h3>Fornecedores no pátio</h3>
-        <span class="hint">${fmtInt(cur.porUnidadeTotal||0)} carretas no total</span>
+        <div class="ch-actions"><span class="hint">${fmtInt(cur.porUnidadeTotal||0)} carretas no total</span>${exportBtn("fornecedores")}</div>
       </div>
       ${rows.length ? barsChart(rows) : `<div class="empty-note">Sem dados de fornecedor.</div>`}
     </div>`;
@@ -1772,7 +1966,7 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
     return `<div class="card">
       <div class="card-head">
         <h3>${ref.fonte === "611" ? `Produtos descarregados em ${esc(shortDateWithWeekday(ref.refIso))}` : "Produtos por peso (no pátio)"}</h3>
-        <span class="hint">${fmtKgPlain(total)} no total · ${ref.fonte === "611" ? "fonte: 611 (cód. produto)" : `fonte: GQ — envie o 611${ref.refIso ? " de "+esc(fmtDateBR(ref.refIso)) : ""}`}</span>
+        <div class="ch-actions"><span class="hint">${fmtKgPlain(total)} no total · ${ref.fonte === "611" ? "fonte: 611 (cód. produto)" : `fonte: GQ — envie o 611${ref.refIso ? " de "+esc(fmtDateBR(ref.refIso)) : ""}`}</span>${produtos.length ? exportBtn("produtos") : ""}</div>
       </div>
       ${rows.length ? barsChart(rows, {valueFmt: fmtKgPlain}) : `<div class="empty-note">Sem dados de produto.</div>`}
     </div>`;
@@ -1790,7 +1984,7 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
       </div>`;
     const head = `<div class="card-head">
         <h3>Descarregado em ${esc(fmtDateBR(refIso))}</h3>
-        <button class="btn btn-ghost" id="btnAnalise611" style="border:1px solid var(--border-card);">${ICON.arrowUpRight}<span>Ver período todo</span></button>
+        <div class="ch-actions">${exportBtn("desc611")}<button class="btn btn-ghost" id="btnAnalise611" style="border:1px solid var(--border-card);">${ICON.arrowUpRight}<span>Ver período todo</span></button></div>
       </div>
       <div class="card-head" style="margin-top:-8px;">
         <span class="hint">${fmtInt(dia.cargas)} cargas · ${fmtInt(dia.caixas)} caixas · compra ${fmtKg(dia.compraKg/1000)} · transferência ${fmtKg(dia.transferenciaKg/1000)}</span>
@@ -2000,7 +2194,7 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
     const chartCard = `<div class="card" style="margin-bottom:16px;">
       <div class="card-head">
         <h3>${anProduto ? `Peso descarregado por dia — ${esc(anProduto)} · ${esc(nomeSel)}` : "Peso descarregado por dia"}</h3>
-        <span class="hint">${anProduto ? "filtrado por código de produto" : "todos os produtos · escolha um código no mapa abaixo para filtrar"}</span>
+        <div class="ch-actions"><span class="hint">${anProduto ? "filtrado por código de produto" : "todos os produtos · escolha um código no mapa abaixo para filtrar"}</span>${exportBtn("anDias")}</div>
       </div>
       ${anChart(dias, series)}
     </div>`;
@@ -2010,6 +2204,7 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
       ${anInsights(dias, produtos)}
     </div>`;
 
+    const totProdutos = produtos.reduce((s,p)=>s+p.total,0); // % sempre sobre todos os produtos do período
     // mapa de calor código × dia — escala sequencial de um tom (claro → escuro)
     const maxProdDia = Math.max(0.001, ...produtos.flatMap(p => p.porDia));
     const nivel = v => v <= 0 ? 0 : Math.min(5, 1 + Math.floor((v / maxProdDia) * 5 - 1e-9));
@@ -2020,13 +2215,13 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
         <td class="hm-nome"><span>${esc(p.nome)}</span></td>
         ${p.porDia.map((v,i) => `<td class="hm-cell"><div class="hm l${nivel(v)}" title="${esc(p.cod)} · ${esc(fmtDateBR(datas[i]))}: ${v>0 ? fmtKg(v) : "sem descarga"}">${v>0 ? (v>=10 ? fmtInt(Math.round(v)) : v.toLocaleString("pt-BR",{maximumFractionDigits:1})) : ""}</div></td>`).join("")}
         <td class="hm-tot">${fmtKg(p.total)}</td>
-        <td class="hm-pct">${tot ? (p.total/tot*100).toLocaleString("pt-BR",{maximumFractionDigits:1}) : 0}%</td>
+        <td class="hm-pct">${totProdutos ? (p.total/totProdutos*100).toLocaleString("pt-BR",{maximumFractionDigits:1}) : 0}%</td>
       </tr>`).join("");
     const passo = maxProdDia / 5;
     const fx = v => v >= 10 ? fmtInt(Math.round(v)) : v.toLocaleString("pt-BR",{maximumFractionDigits:1});
     const hmLegend = `<div class="hm-legend"><span>Peso no dia (t):</span>${[1,2,3,4,5].map(l => `<span class="hm-key"><i class="hm l${l}"></i>${fx(passo*(l-1))}–${fx(passo*l)}</span>`).join("")}<span class="hm-key"><i class="hm l0"></i>sem descarga</span></div>`;
     const prodCard = `<div class="card" style="margin-bottom:16px;">
-      <div class="card-head"><h3>Mapa por código de produto × dia</h3><span class="hint">${fmtInt(produtos.length)} produtos · cor mais forte = mais peso · clique numa linha para filtrar o gráfico</span></div>
+      <div class="card-head"><h3>Mapa por código de produto × dia</h3><div class="ch-actions"><span class="hint">${fmtInt(produtos.length)} produtos · cor mais forte = mais peso · clique numa linha para filtrar o gráfico</span>${exportBtn("anMapa")}</div></div>
       ${hmLegend}
       <div class="table-scroll" style="max-height:620px; overflow:auto;"><table class="hm-table">
         <thead><tr><th>Cód.</th><th>Produto</th>${hmHead}<th>Total</th><th>%</th></tr></thead>
@@ -2048,7 +2243,7 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
       </tr>`;
     }).join("");
     const dayCard = `<div class="card">
-      <div class="card-head"><h3>Dia a dia</h3><span class="hint">variação comparada ao dia com descarga anterior</span></div>
+      <div class="card-head"><h3>Dia a dia</h3><div class="ch-actions"><span class="hint">variação comparada ao dia com descarga anterior</span>${exportBtn("anDias")}</div></div>
       <div class="table-scroll"><table>
         <thead><tr><th>Data</th><th>Cargas</th><th>Caixas</th><th>Compra</th><th>Transferência</th><th>Total</th><th>vs dia anterior</th></tr></thead>
         <tbody>${dayRows}</tbody>
@@ -2130,7 +2325,7 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
     });
 
     return `<div class="card">
-      <div class="card-head"><h3>Cargas trancadas recentes</h3><span class="hint">${fmtInt(all.length)} no total</span></div>
+      <div class="card-head"><h3>Cargas trancadas recentes</h3><div class="ch-actions"><span class="hint">${fmtInt(all.length)} no total</span>${all.length ? exportBtn("trancadasRecentes") : ""}</div></div>
       <div class="list-rows">
         ${groups.length ? groups.map(g => {
           const motivosArr = Array.from(g.motivos);
@@ -2221,6 +2416,7 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
         <button class="toggle-btn ${trancadasTab==='todas'?'active':''}" data-tab="todas">Todas (${(cur.trancadas||[]).length})</button>
         <button class="toggle-btn ${trancadasTab==='grupo'?'active':''}" data-tab="grupo">Grupo (${nGrupo})</button>
         <button class="toggle-btn ${trancadasTab==='terceiros'?'active':''}" data-tab="terceiros">Terceiros (${nTerc})</button>
+        <span style="margin-left:auto;">${exportBtn("trancadas")}</span>
       </div>
       <div class="table-scroll"><table>
         <thead><tr><th>Unidade / fornecedor</th><th>Placa</th><th>Chegada</th><th>Origem</th><th>Motivo</th></tr></thead>
@@ -2253,6 +2449,7 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
     ];
     const tabsHtml = `<div class="toggle-row" style="flex-wrap:wrap;">
       ${tabs.map(t => `<button class="toggle-btn ${loadsStatusFilter===t.key?'active':''}" data-loads-status="${t.key}">${esc(t.label)} (${fmtInt(t.n)})</button>`).join("")}
+      <span style="margin-left:auto;">${exportBtn("loads")}</span>
     </div>`;
     const filterChip = loadsStatusFilter === "liberadas" ? `
       <div class="filter-chip-row">
@@ -2326,6 +2523,20 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
     if(from && d < from) return false;
     if(to && d > to) return false;
     return true;
+  }
+
+  function recebimentoConcluidas(){
+    const allDoca = (liveRecebimento && liveRecebimento.docaRows) || [];
+    const allPortaria = (liveRecebimento && liveRecebimento.portariaRows) || [];
+    const checkoutByPlaca = {};
+    allPortaria.forEach(r => { const key = r.placaCarreta || r.placaVeiculo; if(key && r.dataCheckout) checkoutByPlaca[key] = r.dataCheckout; });
+    const docaCheckoutDate = r => checkoutByPlaca[r.placaCarreta] || checkoutByPlaca[r.placaVeiculo] || "";
+    const today = todayIso();
+    const from = rcFilterMode === "hoje" ? today : (rcFilterMode === "custom" ? (rcFilterFrom || today) : "");
+    const to = rcFilterMode === "hoje" ? today : (rcFilterMode === "custom" ? (rcFilterTo || today) : "");
+    const doca = rcFilterMode === "todos" ? allDoca : allDoca.filter(r => inRcDateRange(docaCheckoutDate(r), from, to));
+    const periodo = rcFilterMode === "todos" ? "todos os períodos" : (from === to ? fmtDateBR(from) : `${fmtDateBR(from)} a ${fmtDateBR(to)}`);
+    return {concluidas: doca.filter(r => DOCA_DONE_STATUSES.includes(r.status.toUpperCase())), periodo};
   }
 
   function renderRecebimentoPage(){
@@ -2444,7 +2655,7 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
       </div>
 
       <div class="rc-order-card">
-        <h3>Últimas concluídas</h3>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;"><h3>Últimas concluídas</h3>${concluidas.length ? exportBtn("recebimento") : ""}</div>
         <table class="rc-order-table">
           <thead><tr><th>Carreta</th><th>Peso</th><th>Doca</th></tr></thead>
           <tbody>
@@ -2864,6 +3075,13 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
       };
     }
 
+    document.querySelectorAll("button[data-export]").forEach(b => {
+      b.onclick = (e) => {
+        e.stopPropagation();
+        const fn = EXPORTS[b.getAttribute("data-export")];
+        try{ fn && fn(); }catch(err){ alert("Não consegui gerar a planilha: " + (err && err.message ? err.message : String(err))); }
+      };
+    });
     const btnAnalise611 = $("#btnAnalise611");
     if(btnAnalise611) btnAnalise611.onclick = (e) => { e.stopPropagation(); currentView = "analise611"; render(); };
     const btnAnBack = $("#btnAnBack");

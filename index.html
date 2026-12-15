@@ -508,9 +508,11 @@
   /* grupos de KPIs: último dia de descarga | hoje */
   .kpi-groups{display:grid; grid-template-columns:1fr 2fr; gap:14px; align-items:stretch; margin-bottom:16px;}
   .kpi-group{border:1.5px solid var(--border-card); border-radius:28px; padding:14px 14px 16px; background:var(--shell); display:flex; flex-direction:column;}
-  .kpi-group-head{display:flex; align-items:center; gap:10px; margin:2px 6px 12px; font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-2);}
-  .kpi-group-head .kg-dot{width:8px; height:8px; border-radius:99px; background:var(--ink-muted);}
-  .kpi-group.today .kpi-group-head .kg-dot{background:var(--accent);}
+  .kpi-group-head{display:flex; align-items:center; gap:10px; margin:4px 6px 14px; white-space:nowrap; font-family:var(--font-display); font-size:17px; font-weight:700; color:var(--ink); letter-spacing:-.01em;}
+  .kpi-group-head .kg-dot{width:10px; height:10px; border-radius:99px; background:var(--ink-muted); box-shadow:0 0 0 4px var(--surface);}
+  .kpi-group.today .kpi-group-head .kg-dot{background:var(--accent); box-shadow:0 0 0 4px var(--accent-soft);}
+  .kpi-group-head .kg-date{display:inline-flex; font-size:12.5px; font-weight:700; padding:4px 11px; border-radius:99px; background:var(--surface); color:var(--ink-2); letter-spacing:0;}
+  .kpi-group.today .kpi-group-head .kg-date{background:var(--accent-soft); color:var(--accent-ink);}
   .kpi-group-body{display:grid; gap:14px; flex:1;}
   .kpi-group.today .kpi-group-body{grid-template-columns:1fr 1fr;}
   @media (max-width:980px){ .kpi-groups{grid-template-columns:1fr;} }
@@ -2248,11 +2250,11 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
             </div>
             <div class="kpi-groups kpi-blocks-row">
               <div class="kpi-group prev">
-                <div class="kpi-group-head"><span class="kg-dot"></span>Último dia de descarga${cur.lastShiftDate ? ` · ${esc(fmtDateBR(cur.lastShiftDate))}` : ""}</div>
+                <div class="kpi-group-head"><span class="kg-dot"></span>Último dia de descarga${cur.lastShiftDate ? `<span class="kg-date">${esc(fmtDateBR(cur.lastShiftDate))}</span>` : ""}</div>
                 <div class="kpi-group-body"><div>${renderKpis(cur)}</div></div>
               </div>
               <div class="kpi-group today">
-                <div class="kpi-group-head"><span class="kg-dot"></span>Hoje · ${esc(fmtDateBR(cur.date))}</div>
+                <div class="kpi-group-head"><span class="kg-dot"></span>Hoje<span class="kg-date">${esc(fmtDateBR(cur.date))}</span></div>
                 <div class="kpi-group-body">
                   <div>${renderStatusKpis(cur)}</div>
                   <div>${renderTotalPesoStack(cur)}</div>

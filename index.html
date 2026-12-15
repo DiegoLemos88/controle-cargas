@@ -505,6 +505,52 @@
   /* borda um pouco mais forte nos cards claros */
   .kpi-tile, .stat-card:not(.dark), .card, .card-flat, .rc-kpi-card{border:1px solid var(--border-card);}
 
+  /* ---------- análise do período (611) ---------- */
+  .an-page{--an-compra:#22b346; --an-transf:#257de0;}
+  body.theme-dark .an-page{--an-compra:#22b346; --an-transf:#338ced;}
+  .an-head{display:flex; align-items:flex-end; justify-content:space-between; gap:16px; flex-wrap:wrap; margin:6px 0 18px;}
+  .an-head h1{font-size:30px; margin:6px 0 4px; letter-spacing:-.02em;}
+  .an-sub{color:var(--ink-muted); font-size:13.5px;}
+  .an-back{display:inline-flex; align-items:center; gap:6px; background:none; border:none; padding:0; color:var(--ink-2); font-size:13px; font-weight:600; cursor:pointer;}
+  .an-back svg{width:16px; height:16px;}
+  .an-filters{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:16px;}
+  .an-select{height:34px; border-radius:10px; border:1px solid var(--border-card); background:var(--shell); color:var(--ink); padding:0 10px; font:inherit; font-size:12.5px; max-width:360px;}
+  .an-kpis{display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:16px;}
+  @media (max-width:980px){ .an-kpis{grid-template-columns:1fr 1fr;} }
+  .an-kpi{background:var(--surface); border:1px solid var(--border-card); border-radius:20px; padding:16px 18px;}
+  .an-kpi .k-label{font-size:12.5px; color:var(--ink-2); font-weight:600;}
+  .an-kpi .k-value{font-family:var(--font-display); font-size:28px; font-weight:700; margin-top:6px; letter-spacing:-.02em; font-variant-numeric:tabular-nums;}
+  .an-kpi .k-foot{font-size:12px; color:var(--ink-muted); margin-top:2px;}
+  .an-grid{display:grid; grid-template-columns:minmax(0,2.1fr) minmax(0,1fr); gap:14px; margin-bottom:16px;}
+  @media (max-width:980px){ .an-grid{grid-template-columns:1fr;} }
+  .an-legend{display:flex; gap:14px; font-size:12px; color:var(--ink-2);}
+  .an-legend span{display:inline-flex; align-items:center; gap:6px;}
+  .an-legend i{width:10px; height:10px; border-radius:3px; display:inline-block;}
+  .an-chart{position:relative;}
+  .an-chart svg{width:100%; height:auto; overflow:visible;}
+  .an-chart .ax{font-size:11px; fill:var(--ink-muted); font-family:var(--font-body);}
+  .an-chart .grid{stroke:var(--border); stroke-width:1;}
+  .an-chart .avg{stroke:var(--ink-2); stroke-width:1.5; stroke-dasharray:4 4;}
+  .an-chart .avg-lbl{font-size:11px; fill:var(--ink-2); font-weight:600;}
+  .an-chart .hit{fill:transparent; cursor:pointer;}
+  .an-chart .col.dim{opacity:.35;}
+  .an-tip{position:absolute; pointer-events:none; background:var(--card-dark); color:#fff; border-radius:12px; padding:10px 12px; font-size:12px; line-height:1.55; min-width:210px; white-space:nowrap; box-shadow:var(--shadow-lg); opacity:0; transform:translate(-50%, 0); transition:opacity .1s; z-index:5;}
+  .an-tip b{font-size:13px;}
+  .an-tip .row{display:flex; justify-content:space-between; gap:14px;}
+  .an-tip i{width:8px; height:8px; border-radius:2px; display:inline-block; margin-right:6px;}
+  .an-insights{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:12px;}
+  .an-insights li{display:flex; gap:10px; font-size:13px; line-height:1.45; color:var(--ink-2);}
+  .an-insights li b{color:var(--ink);}
+  .an-insights .ic{flex:0 0 28px; height:28px; border-radius:9px; background:var(--shell); border:1px solid var(--border-card); display:flex; align-items:center; justify-content:center; font-size:14px;}
+  .an-spark{display:flex; align-items:flex-end; gap:2px; height:26px; min-width:90px;}
+  .an-spark span{flex:1; min-width:3px; background:var(--an-compra); border-radius:2px 2px 0 0;}
+  .an-spark span.zero{background:var(--border); height:2px !important;}
+  .an-prod-row{cursor:pointer;}
+  .an-prod-row:hover td{background:var(--surface-2);}
+  .an-prod-row.sel td{background:var(--accent-soft);}
+  .delta-up{color:var(--good); font-weight:600;}
+  .delta-down{color:var(--critical); font-weight:600;}
+
   /* grupos de KPIs: último dia de descarga | hoje */
   .kpi-groups{display:grid; grid-template-columns:1fr 2fr; gap:14px; align-items:stretch; margin-bottom:16px;}
   .kpi-group{border:1.5px solid var(--border-card); border-radius:28px; padding:14px 14px 16px; background:var(--shell); display:flex; flex-direction:column;}
@@ -617,12 +663,15 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
   let desc611Filter = "";
   let desc611HadFocus = false;
   let desc611Mode = "produto"; // "produto" | "oe"
+  let anRange = "todos";   // "7" | "30" | "todos"  (análise do período)
+  let anProduto = "";      // código do produto filtrado, "" = todos
   let loadsStatusFilter = ""; // "" | "liberadas"
   let trancadasTab = "todas"; // todas | grupo | terceiros
   let dragCounter = 0;
   let searchHadFocus = false;
   let searchDebounce = null;
   let compactMode = false;
+  let lastRenderedView = null;
   let darkMode = false;
   try{ darkMode = localStorage.getItem("controle-cargas-dark") === "1"; }catch(e){}
   let collapsed = {trancadas:true, loads:true, desc611:true};
@@ -1704,6 +1753,9 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
       </div>`;
     const head = `<div class="card-head">
         <h3>Descarregado em ${esc(fmtDateBR(refIso))}</h3>
+        <button class="btn btn-ghost" id="btnAnalise611" style="border:1px solid var(--border-card);">${ICON.arrowUpRight}<span>Ver período todo</span></button>
+      </div>
+      <div class="card-head" style="margin-top:-8px;">
         <span class="hint">${fmtInt(dia.cargas)} cargas · ${fmtInt(dia.caixas)} caixas · compra ${fmtKg(dia.compraKg/1000)} · transferência ${fmtKg(dia.transferenciaKg/1000)}</span>
       </div>`;
     if(desc611Mode === "oe"){
@@ -1744,6 +1796,249 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
         <tbody>${body}</tbody>
       </table></div>
     </div>`;
+  }
+
+  /* ============================================================
+     ANÁLISE DO PERÍODO (611) — comparativo dia a dia
+     ============================================================ */
+  function analise611Data(){
+    const all = dias611();
+    let datas = Object.keys(all).sort();
+    if(anRange !== "todos") datas = datas.slice(-parseInt(anRange,10));
+    const cod = anProduto;
+    const dias = datas.map(d => {
+      const day = all[d];
+      if(!cod) return {date:d, compra: day.compraKg/1000, transf: day.transferenciaKg/1000, total: day.pesoKg/1000, cargas: day.cargas, caixas: day.caixas};
+      // filtro por produto: soma o produto em cada carga do dia, separando compra/transferência
+      let compra = 0, transf = 0, caixas = 0, cargas = 0;
+      if(day.porOE){
+        day.porOE.forEach(c => {
+          const p = c.produtos.find(x => x.cod === cod);
+          if(!p) return;
+          cargas++; caixas += p.caixas;
+          if(c.tipo === "Transferência") transf += p.pesoKg/1000; else compra += p.pesoKg/1000;
+        });
+      } else {
+        const p = day.produtos.find(x => x.cod === cod);
+        if(p){ compra = p.pesoKg/1000; caixas = p.caixas; }
+      }
+      return {date:d, compra, transf, total: compra+transf, cargas, caixas};
+    });
+    // ranking de produtos no período (sempre todos, para a tabela)
+    const prodMap = new Map();
+    datas.forEach((d, i) => {
+      all[d].produtos.forEach(p => {
+        const e = prodMap.get(p.cod) || {cod:p.cod, nome:p.nome, total:0, caixas:0, porDia: new Array(datas.length).fill(0)};
+        e.total += p.pesoKg/1000; e.caixas += p.caixas; e.porDia[i] += p.pesoKg/1000;
+        prodMap.set(p.cod, e);
+      });
+    });
+    const produtos = Array.from(prodMap.values()).sort((a,b) => b.total - a.total);
+    return {datas, dias, produtos};
+  }
+
+  function anChart(dias){
+    if(!dias.length) return `<div class="empty-note">Sem dias no período.</div>`;
+    const W = 760, H = 320, padL = 52, padR = 12, padT = 18, padB = 34;
+    const iw = W - padL - padR, ih = H - padT - padB;
+    const maxV = Math.max(1, ...dias.map(d => d.total));
+    // escala "bonita" no eixo
+    const stepRaw = maxV / 4, mag = Math.pow(10, Math.floor(Math.log10(stepRaw)));
+    const step = [1,2,2.5,5,10].map(m => m*mag).find(v => v >= stepRaw) || stepRaw;
+    const top = Math.ceil(maxV/step)*step;
+    const y = v => padT + ih - (v/top)*ih;
+    const slot = iw / dias.length, bw = Math.max(6, Math.min(44, slot*0.62));
+    const avg = dias.reduce((s,d)=>s+d.total,0) / dias.length;
+    const labelEvery = Math.ceil(dias.length / 16);
+    let g = "";
+    for(let v = 0; v <= top + 1e-9; v += step){
+      g += `<line class="grid" x1="${padL}" x2="${W-padR}" y1="${y(v)}" y2="${y(v)}"/>
+            <text class="ax" x="${padL-8}" y="${y(v)+4}" text-anchor="end">${fmtInt(Math.round(v))}${v===0?"":" t"}</text>`;
+    }
+    const cols = dias.map((d, i) => {
+      const cx = padL + slot*i + slot/2, x = cx - bw/2;
+      const hC = (d.compra/top)*ih, hT = (d.transf/top)*ih;
+      const gap = (hC > 0 && hT > 0) ? 2 : 0;
+      // compra embaixo, transferência em cima; topo arredondado só no segmento de cima
+      const yC = padT + ih - hC;
+      const r = 4;
+      const seg = (yy, hh, color, round) => hh <= 0 ? "" : round
+        ? `<path d="M${x},${yy+hh} V${yy+Math.min(r,hh)} Q${x},${yy} ${x+Math.min(r,bw/2)},${yy} H${x+bw-Math.min(r,bw/2)} Q${x+bw},${yy} ${x+bw},${yy+Math.min(r,hh)} V${yy+hh} Z" fill="${color}"/>`
+        : `<rect x="${x}" y="${yy}" width="${bw}" height="${hh}" fill="${color}"/>`;
+      const compraSeg = seg(yC, hC, "var(--an-compra)", hT <= 0);
+      const transfSeg = seg(yC - gap - hT, hT, "var(--an-transf)", true);
+      const lbl = (i % labelEvery === 0 || i === dias.length-1)
+        ? `<text class="ax" x="${cx}" y="${H-padB+18}" text-anchor="middle">${esc(shortDateWithWeekday(d.date))}</text>` : "";
+      return `<g class="col" data-i="${i}">${compraSeg}${transfSeg}</g>${lbl}
+        <rect class="hit" data-an-i="${i}" x="${padL + slot*i}" y="${padT}" width="${slot}" height="${ih}"/>`;
+    }).join("");
+    const avgLine = `<line class="avg" x1="${padL}" x2="${W-padR}" y1="${y(avg)}" y2="${y(avg)}"/>
+      <text class="avg-lbl" x="${W-padR}" y="${y(avg)-6}" text-anchor="end">média ${fmtKg(avg)}</text>`;
+    return `<div class="an-chart" id="anChart">
+      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Peso descarregado por dia, em toneladas">
+        ${g}
+        <line x1="${padL}" x2="${W-padR}" y1="${padT+ih}" y2="${padT+ih}" stroke="var(--ink-muted)" stroke-width="1"/>
+        ${cols}
+        ${avgLine}
+      </svg>
+      <div class="an-tip" id="anTip"></div>
+    </div>`;
+  }
+
+  function anInsights(dias, produtos){
+    if(dias.length === 0) return "";
+    const tot = dias.reduce((s,d)=>s+d.total,0), avg = tot/dias.length;
+    const maior = dias.reduce((a,b) => b.total > a.total ? b : a);
+    const menor = dias.reduce((a,b) => b.total < a.total ? b : a);
+    const ult = dias[dias.length-1];
+    const dUlt = avg ? Math.round((ult.total/avg - 1)*100) : 0;
+    const items = [];
+    items.push({ic:"↑", t:`Maior dia: <b>${esc(fmtDateBR(maior.date))}</b> (${esc(weekdayLabelFor(maior.date).toLowerCase())}) com <b>${fmtKg(maior.total)}</b> em ${fmtInt(maior.cargas)} cargas.`});
+    if(dias.length > 1) items.push({ic:"↓", t:`Menor dia: <b>${esc(fmtDateBR(menor.date))}</b> com <b>${fmtKg(menor.total)}</b>.`});
+    if(dias.length > 1) items.push({ic:"≈", t:`Último dia (${esc(shortDateWithWeekday(ult.date))}) ficou <b class="${dUlt>=0?'delta-up':'delta-down'}">${dUlt>=0?"+":""}${dUlt}%</b> em relação à média do período (${fmtKg(avg)}/dia).`});
+    const compra = dias.reduce((s,d)=>s+d.compra,0);
+    if(tot > 0) items.push({ic:"⇄", t:`<b>${Math.round(compra/tot*100)}%</b> do peso veio de compra e <b>${Math.round((tot-compra)/tot*100)}%</b> de transferência.`});
+    if(!anProduto && produtos.length){
+      const top = produtos[0];
+      items.push({ic:"★", t:`Produto com mais peso: <b>${esc(top.cod)}</b> · ${esc(top.nome)} — <b>${fmtKg(top.total)}</b> (${Math.round(top.total/tot*100)}% do período).`});
+      const sempre = produtos.filter(p => p.porDia.every(v => v > 0)).length;
+      if(dias.length > 1) items.push({ic:"◷", t:`<b>${fmtInt(sempre)}</b> de ${fmtInt(produtos.length)} produtos foram descarregados em todos os dias do período.`});
+    }
+    return `<ul class="an-insights">${items.map(i => `<li><span class="ic">${i.ic}</span><span>${i.t}</span></li>`).join("")}</ul>`;
+  }
+
+  function renderAnalise611Page(){
+    const all = dias611();
+    const back = `<button class="an-back" id="btnAnBack">${ICON.chevLeft}<span>Voltar ao painel</span></button>`;
+    if(!Object.keys(all).length){
+      return `${back}<div class="an-head"><div><h1>Análise do período · 611</h1></div></div>
+        <div class="empty-note" style="padding:40px 0;">Nenhum relatório 611 importado ainda. Envie pelo botão de upload → “611 (descarregado por produto)”.</div>`;
+    }
+    const {datas, dias, produtos} = analise611Data();
+    const tot = dias.reduce((s,d)=>s+d.total,0);
+    const cargas = dias.reduce((s,d)=>s+d.cargas,0);
+    const caixas = dias.reduce((s,d)=>s+d.caixas,0);
+    const media = dias.length ? tot/dias.length : 0;
+    const maior = dias.length ? dias.reduce((a,b) => b.total > a.total ? b : a) : null;
+    const prodSel = anProduto ? produtos.find(p => p.cod === anProduto) : null;
+    const nomeSel = prodSel ? prodSel.nome : (anProduto ? anProduto : "");
+    const allProds = (() => { const m = new Map(); Object.values(all).forEach(d => d.produtos.forEach(p => m.set(p.cod, p.nome))); return Array.from(m, ([cod,nome]) => ({cod,nome})).sort((a,b)=>a.nome.localeCompare(b.nome)); })();
+
+    const filtros = `<div class="an-filters">
+      <div class="toggle-row" style="margin:0;">
+        <button class="toggle-btn ${anRange==='7'?'active':''}" data-an-range="7">Últimos 7 dias</button>
+        <button class="toggle-btn ${anRange==='30'?'active':''}" data-an-range="30">Últimos 30 dias</button>
+        <button class="toggle-btn ${anRange==='todos'?'active':''}" data-an-range="todos">Todo o período</button>
+      </div>
+      <select class="an-select" id="anProdSelect">
+        <option value="">Todos os produtos</option>
+        ${allProds.map(p => `<option value="${esc(p.cod)}" ${p.cod===anProduto?"selected":""}>${esc(p.cod)} · ${esc(p.nome)}</option>`).join("")}
+      </select>
+      ${anProduto ? `<button class="btn btn-ghost" id="btnAnClearProd" style="height:34px;">Limpar produto</button>` : ""}
+    </div>`;
+
+    const kpis = `<div class="an-kpis">
+      <div class="an-kpi"><div class="k-label">Peso descarregado</div><div class="k-value">${fmtKg(tot)}</div><div class="k-foot">${fmtInt(dias.length)} dias com descarga</div></div>
+      <div class="an-kpi"><div class="k-label">Média por dia</div><div class="k-value">${fmtKg(media)}</div><div class="k-foot">${fmtInt(caixas)} caixas no período</div></div>
+      <div class="an-kpi"><div class="k-label">Cargas (O.E.)</div><div class="k-value">${fmtInt(cargas)}</div><div class="k-foot">${dias.length ? (cargas/dias.length).toLocaleString("pt-BR",{maximumFractionDigits:1}) : 0} por dia</div></div>
+      <div class="an-kpi"><div class="k-label">Maior dia</div><div class="k-value">${maior ? fmtKg(maior.total) : "—"}</div><div class="k-foot">${maior ? esc(fmtDateBR(maior.date)) + " · " + esc(weekdayLabelFor(maior.date).toLowerCase()) : ""}</div></div>
+    </div>`;
+
+    const chartCard = `<div class="card">
+      <div class="card-head">
+        <h3>Peso descarregado por dia${prodSel || anProduto ? ` — ${esc(anProduto)} · ${esc(nomeSel)}` : ""}</h3>
+        <div class="an-legend"><span><i style="background:var(--an-compra)"></i>Compra</span><span><i style="background:var(--an-transf)"></i>Transferência</span></div>
+      </div>
+      ${anChart(dias)}
+    </div>`;
+
+    const insightsCard = `<div class="card">
+      <div class="card-head"><h3>Destaques do período</h3></div>
+      ${anInsights(dias, produtos)}
+    </div>`;
+
+    const maxProdDia = Math.max(0.001, ...produtos.flatMap(p => p.porDia));
+    const prodRows = produtos.map(p => `
+      <tr class="an-prod-row ${p.cod===anProduto?'sel':''}" data-an-prod="${esc(p.cod)}" title="Clique para ver este produto no gráfico">
+        <td class="mono">${esc(p.cod)}</td>
+        <td><span class="strong">${esc(p.nome)}</span></td>
+        <td style="white-space:nowrap;">${fmtKg(p.total)}</td>
+        <td>${tot ? (p.total/tot*100).toLocaleString("pt-BR",{maximumFractionDigits:1}) : 0}%</td>
+        <td>${fmtInt(p.porDia.filter(v=>v>0).length)} de ${fmtInt(datas.length)}</td>
+        <td><div class="an-spark" title="peso por dia">${p.porDia.map((v,i) => `<span class="${v>0?'':'zero'}" style="height:${v>0 ? Math.max(8, Math.round(v/maxProdDia*100)) : 0}%" title="${esc(fmtDateBR(datas[i]))}: ${fmtKg(v)}"></span>`).join("")}</div></td>
+      </tr>`).join("");
+    const prodCard = `<div class="card" style="margin-bottom:16px;">
+      <div class="card-head"><h3>Produtos no período</h3><span class="hint">${fmtInt(produtos.length)} produtos · clique para filtrar o gráfico</span></div>
+      <div class="table-scroll" style="max-height:520px; overflow:auto;"><table>
+        <thead><tr><th>Cód.</th><th>Produto</th><th>Peso</th><th>% período</th><th>Dias</th><th>Dia a dia</th></tr></thead>
+        <tbody>${prodRows}</tbody>
+      </table></div>
+    </div>`;
+
+    const dayRows = dias.slice().reverse().map((d, i, arr) => {
+      const prev = arr[i+1];
+      const delta = prev && prev.total ? Math.round((d.total/prev.total - 1)*100) : null;
+      return `<tr>
+        <td><span class="strong">${esc(fmtDateBR(d.date))}</span> <span style="color:var(--ink-muted); font-size:12px;">${esc(weekdayLabelFor(d.date).toLowerCase())}</span></td>
+        <td>${fmtInt(d.cargas)}</td>
+        <td>${fmtInt(d.caixas)}</td>
+        <td style="white-space:nowrap;">${fmtKg(d.compra)}</td>
+        <td style="white-space:nowrap;">${fmtKg(d.transf)}</td>
+        <td style="white-space:nowrap;"><span class="strong">${fmtKg(d.total)}</span></td>
+        <td>${delta === null ? "—" : `<span class="${delta>=0?'delta-up':'delta-down'}">${delta>=0?"↑ +":"↓ "}${delta}%</span>`}</td>
+      </tr>`;
+    }).join("");
+    const dayCard = `<div class="card">
+      <div class="card-head"><h3>Dia a dia</h3><span class="hint">variação comparada ao dia com descarga anterior</span></div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Data</th><th>Cargas</th><th>Caixas</th><th>Compra</th><th>Transferência</th><th>Total</th><th>vs dia anterior</th></tr></thead>
+        <tbody>${dayRows}</tbody>
+      </table></div>
+    </div>`;
+
+    return `<div class="an-page">
+      ${back}
+      <div class="an-head">
+        <div>
+          <h1>Análise do período · 611</h1>
+          <div class="an-sub">${datas.length ? `${esc(fmtDateBR(datas[0]))} a ${esc(fmtDateBR(datas[datas.length-1]))}` : ""} · peso descarregado por dia, a partir do relatório 611</div>
+        </div>
+      </div>
+      ${filtros}
+      ${kpis}
+      <div class="an-grid">${chartCard}${insightsCard}</div>
+      ${prodCard}
+      ${dayCard}
+    </div>`;
+  }
+
+  function bindAnalise611(){
+    const chart = document.getElementById("anChart");
+    const tip = document.getElementById("anTip");
+    if(chart && tip){
+      const {dias} = analise611Data();
+      const cols = chart.querySelectorAll("g.col");
+      chart.querySelectorAll("rect[data-an-i]").forEach(r => {
+        r.onmouseenter = () => {
+          const i = +r.getAttribute("data-an-i"), d = dias[i], prev = dias[i-1];
+          const delta = prev && prev.total ? Math.round((d.total/prev.total - 1)*100) : null;
+          tip.innerHTML = `<b>${esc(fmtDateBR(d.date))}</b> · ${esc(weekdayLabelFor(d.date).toLowerCase())}
+            <div class="row"><span><i style="background:var(--an-compra)"></i>Compra</span><span>${fmtKg(d.compra)}</span></div>
+            <div class="row"><span><i style="background:var(--an-transf)"></i>Transferência</span><span>${fmtKg(d.transf)}</span></div>
+            <div class="row" style="border-top:1px solid rgba(255,255,255,.15); margin-top:4px; padding-top:4px;"><span>Total</span><b>${fmtKg(d.total)}</b></div>
+            <div class="row"><span>Cargas · caixas</span><span>${fmtInt(d.cargas)} · ${fmtInt(d.caixas)}</span></div>
+            ${delta !== null ? `<div class="row"><span>vs dia anterior</span><span style="color:${delta>=0?'#6fe39a':'#ff9aab'}">${delta>=0?"+":""}${delta}%</span></div>` : ""}`;
+          const svg = chart.querySelector("svg");
+          const scale = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
+          const x = (+r.getAttribute("x") + (+r.getAttribute("width"))/2) * scale;
+          tip.style.left = Math.min(Math.max(x, 100), svg.getBoundingClientRect().width - 100) + "px";
+          tip.style.top = "4px";
+          tip.style.opacity = "1";
+          cols.forEach((c, j) => c.classList.toggle("dim", j !== i));
+        };
+        r.onmouseleave = () => { tip.style.opacity = "0"; cols.forEach(c => c.classList.remove("dim")); };
+      });
+    }
   }
 
   function renderRecentTrancadas(cur){
@@ -2236,6 +2531,11 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
     const canPrev = idx !== -1 && idx < history.length-1;
     const canNext = idx > 0;
     const app = document.getElementById("app");
+    // Redesenhar a página inteira zera a rolagem; mantém a posição quando a tela é a mesma.
+    const prevMain = document.getElementById("mainScroll");
+    const keepScroll = prevMain && lastRenderedView === currentView ? prevMain.scrollTop : 0;
+    const keepWinScroll = lastRenderedView === currentView ? window.scrollY : 0;
+    lastRenderedView = currentView;
     app.innerHTML = `
     <div class="shell ${compactMode?'compact':''}">
       ${renderSidebar()}
@@ -2243,7 +2543,7 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
         <div class="main-inner">
           ${renderHeader(cur)}
           ${renderReadOnlyBanner()}
-          ${currentView === "uploads" ? renderUploadsPage() : currentView === "recebimento" ? renderRecebimentoPage() : (!cur ? `<div class="empty-note" style="padding:40px 0;">Envie a planilha do dia pelo ícone de upload na barra lateral para começar a acompanhar o pátio.</div>` : `
+          ${currentView === "uploads" ? renderUploadsPage() : currentView === "recebimento" ? renderRecebimentoPage() : currentView === "analise611" ? renderAnalise611Page() : (!cur ? `<div class="empty-note" style="padding:40px 0;">Envie a planilha do dia pelo ícone de upload na barra lateral para começar a acompanhar o pátio.</div>` : `
             <div class="pager-row">
               <button class="pager-btn" id="btnPrevDay" ${canPrev?"":"disabled"} title="Dia anterior">${ICON.chevLeft}</button>
               <button class="pager-btn" id="btnNextDay" ${canNext?"":"disabled"} title="Próximo dia">${ICON.chevRight}</button>
@@ -2281,6 +2581,9 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
       ${renderMobileTabbar()}
     </div>`;
     bindEvents();
+    const newMain = document.getElementById("mainScroll");
+    if(newMain) newMain.scrollTop = keepScroll;
+    if(Math.abs(window.scrollY - keepWinScroll) > 1) window.scrollTo(0, keepWinScroll);
   }
 
   /* ============================================================
@@ -2493,6 +2796,26 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
       };
     }
 
+    const btnAnalise611 = $("#btnAnalise611");
+    if(btnAnalise611) btnAnalise611.onclick = (e) => { e.stopPropagation(); currentView = "analise611"; render(); };
+    const btnAnBack = $("#btnAnBack");
+    if(btnAnBack) btnAnBack.onclick = () => { currentView = "dashboard"; collapsed.desc611 = false; render(); document.getElementById("sec-desc611")?.scrollIntoView({block:"start"}); };
+    document.querySelectorAll("button[data-an-range]").forEach(b => {
+      b.onclick = () => { anRange = b.getAttribute("data-an-range"); render(); };
+    });
+    const anProdSelect = $("#anProdSelect");
+    if(anProdSelect) anProdSelect.onchange = (e) => { anProduto = e.target.value; render(); };
+    const btnAnClearProd = $("#btnAnClearProd");
+    if(btnAnClearProd) btnAnClearProd.onclick = () => { anProduto = ""; render(); };
+    document.querySelectorAll("tr[data-an-prod]").forEach(tr => {
+      tr.onclick = () => {
+        const cod = tr.getAttribute("data-an-prod");
+        anProduto = anProduto === cod ? "" : cod;
+        render();
+        document.getElementById("anChart")?.scrollIntoView({behavior:"smooth", block:"center"});
+      };
+    });
+    if(currentView === "analise611") bindAnalise611();
     document.querySelectorAll("button[data-desc611-mode]").forEach(b => {
       b.onclick = () => { desc611Mode = b.getAttribute("data-desc611-mode"); render(); };
     });

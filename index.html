@@ -588,7 +588,7 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
   let historyMenuOpen = false;
   let confirmDeleteKey = null;
   let currentView = "dashboard"; // "dashboard" | "uploads"
-  let uploadsPageTab = "gq"; // "gq" | "portaria" | "wms"
+  let uploadsPageTab = "gq"; // "gq" | "portaria" | "wms" | "mov611"
   let helpOpen = false;
   let uploadMenuOpen = false;
   let rcFilterMode = "hoje"; // "hoje" | "todos" | "custom"
@@ -597,6 +597,9 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
   let pendingSnapshot = null; // parsed, unconfirmed
   let parseError = null;
   let loadsFilter = "";
+  let desc611Filter = "";
+  let desc611HadFocus = false;
+  let desc611Mode = "produto"; // "produto" | "oe"
   let loadsStatusFilter = ""; // "" | "liberadas"
   let trancadasTab = "todas"; // todas | grupo | terceiros
   let dragCounter = 0;
@@ -605,7 +608,7 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
   let compactMode = false;
   let darkMode = false;
   try{ darkMode = localStorage.getItem("controle-cargas-dark") === "1"; }catch(e){}
-  let collapsed = {trancadas:true, loads:true};
+  let collapsed = {trancadas:true, loads:true, desc611:true};
 
   const WEEKDAY_PT = ["DOMINGO","SEGUNDA","TERÇA","QUARTA","QUINTA","SEXTA","SÁBADO"];
   const PERIODO_LABEL = {manha:"Manhã", tarde:"Tarde"};
@@ -829,6 +832,7 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
     if(headerRowIdx === -1) throw new Error("Não encontrei o cabeçalho do relatório de Portaria (colunas \"Placa Veículo\", \"Status do Veiculo\"). Confira se é o arquivo certo.");
     const rows = readTableRows(ws, aoa, headerRowIdx, PORTARIA_HEADERS);
     const items = rows.map(r => ({
+      oe: r["O.E."],
       placaVeiculo: r["Placa Veículo"],
       placaCarreta: r["Placa Carreta"],
       statusVeiculo: r["Status do Veiculo"],
@@ -840,6 +844,126 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
     })).filter(r => r.placaCarreta || r.placaVeiculo);
     if(items.length === 0) throw new Error("Nenhuma linha encontrada abaixo do cabeçalho do relatório de Portaria.");
     return items;
+  }
+
+  /* ------------------------------------------------------------
+     Relatório 611 — "Consulta Movimentação Estoque".
+     Uma linha por produto descarregado (ID Produto / Nome Produto / Peso Entrada em kg).
+     Agrupa por dia (Data Apontamento) e por código de produto, para o painel saber
+     o que realmente descarregou no dia anterior.
+     ------------------------------------------------------------ */
+  function parseDateCell611(v){
+    // Datas lidas de .xlsx podem vir deslocadas algumas horas pelo fuso horário
+    // (ex.: 09/12 00:00 vira 08/12 21:00); arredonda para o dia mais próximo.
+    if(v instanceof Date && !isNaN(v.getTime())){
+      const d = new Date(v.getTime() + 6*3600*1000);
+      return parseReportDate(new Date(d.getFullYear(), d.getMonth(), d.getDate()));
+    }
+    const s = normStr(v);
+    if(!s) return null;
+    let m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);   // 01/12/2026 00:00:00 (DD/MM/AAAA)
+    if(m) return m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0");
+    m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if(m) return s.slice(0,10);
+    return null;
+  }
+  function parse611Workbook(workbook){
+    const ws = workbook.Sheets[workbook.SheetNames[0]];
+    const aoa = XLSX.utils.sheet_to_json(ws, {header:1, defval:"", raw:true});
+    const headerRowIdx = findHeaderRowByNames(aoa, ["ID Produto","Nome Produto","Peso Entrada"]);
+    if(headerRowIdx === -1) throw new Error("Não encontrei o cabeçalho do relatório 611 (colunas \"ID Produto\", \"Nome Produto\", \"Peso Entrada\"). Confira se é o arquivo certo.");
+    const hdr = (aoa[headerRowIdx]||[]).map(c => normStr(c).toUpperCase());
+    const col = name => hdr.indexOf(name.toUpperCase());
+    const ci = {
+      oe: col("Ordem Embarque"), cod: col("ID Produto"), nome: col("Nome Produto"),
+      evento: col("Evento Estoque"), cx: col("Caixa Entrada"), pc: col("Peças Entrada"),
+      apont: col("Data Apontamento"), ini: col("Data Início Operação"), peso: col("Peso Entrada"),
+    };
+    const num = v => typeof v === "number" ? v : parseNumberBR(v);
+    const get = (row, i) => i < 0 ? "" : row[i];
+    const byDate = {};
+    let lidas = 0;
+    for(let r = headerRowIdx+1; r < aoa.length; r++){
+      const row = aoa[r] || [];
+      if(row.every(c => normStr(c) === "")) continue;
+      const cod = normStr(get(row, ci.cod));
+      if(!cod) continue;
+      const date = parseDateCell611(get(row, ci.apont)) || parseDateCell611(get(row, ci.ini));
+      if(!date) continue;
+      const peso = num(get(row, ci.peso));
+      const caixas = num(get(row, ci.cx));
+      if(!peso && !caixas) continue;
+      lidas++;
+      const day = byDate[date] || (byDate[date] = {produtos:{}, ordens:{}, pesoKg:0, caixas:0, compra:0, transferencia:0});
+      const ev = normStr(get(row, ci.evento)).toUpperCase();
+      const oe = normStr(get(row, ci.oe)) || "—";
+      const p = day.produtos[cod] || (day.produtos[cod] = {cod, nome: normStr(get(row, ci.nome)), caixas:0, pecas:0, pesoKg:0});
+      p.caixas += caixas;
+      p.pecas += num(get(row, ci.pc));
+      p.pesoKg += peso;
+      day.pesoKg += peso;
+      day.caixas += caixas;
+      // agrupamento por carga (Ordem Embarque = mesma O.E. do WMS e da Portaria)
+      const c = day.ordens[oe] || (day.ordens[oe] = {oe, tipo: ev.includes("TRANSFER") ? "Transferência" : "Compra", caixas:0, pesoKg:0, produtos:{}});
+      c.caixas += caixas;
+      c.pesoKg += peso;
+      const cp = c.produtos[cod] || (c.produtos[cod] = {cod, nome: p.nome, caixas:0, pesoKg:0});
+      cp.caixas += caixas;
+      cp.pesoKg += peso;
+      if(ev.includes("TRANSFER")) day.transferencia += peso; else day.compra += peso;
+    }
+    const dias = {};
+    Object.keys(byDate).forEach(d => {
+      const day = byDate[d];
+      dias[d] = {
+        pesoKg: Math.round(day.pesoKg*1000)/1000,
+        caixas: day.caixas,
+        cargas: Object.keys(day.ordens).length,
+        porOE: Object.values(day.ordens).map(c => ({
+          oe: c.oe, tipo: c.tipo, caixas: c.caixas, pesoKg: Math.round(c.pesoKg*1000)/1000,
+          produtos: Object.values(c.produtos).map(x => ({...x, pesoKg: Math.round(x.pesoKg*1000)/1000})).sort((a,b) => b.pesoKg - a.pesoKg),
+        })).sort((a,b) => b.pesoKg - a.pesoKg),
+        compraKg: Math.round(day.compra*1000)/1000,
+        transferenciaKg: Math.round(day.transferencia*1000)/1000,
+        produtos: Object.values(day.produtos)
+          .map(p => ({...p, pesoKg: Math.round(p.pesoKg*1000)/1000}))
+          .sort((a,b) => b.pesoKg - a.pesoKg),
+      };
+    });
+    if(lidas === 0) throw new Error("Nenhuma linha de produto encontrada abaixo do cabeçalho do relatório 611.");
+    return {dias, linhas: lidas};
+  }
+
+  // Dados do 611 já importados (todos os dias), guardados junto do recebimento ao vivo.
+  function dias611(){ return (liveRecebimento && liveRecebimento.mov611Dias) || {}; }
+  // Dia de referência do "descarregado no dia anterior" para um envio do GQ:
+  // a data do último expediente informada no envio; se não houver, o último dia
+  // com dados no 611 antes da data do GQ.
+  function ref611Date(cur){
+    const dias = dias611();
+    if(cur.lastShiftDate && dias[cur.lastShiftDate]) return cur.lastShiftDate;
+    const antes = Object.keys(dias).filter(d => d < cur.date).sort();
+    return antes.length ? antes[antes.length-1] : (cur.lastShiftDate || null);
+  }
+  // Cruza a O.E. do 611 com o WMS (doca) e a Portaria para achar placa, doca e fornecedor.
+  function cargaByOE(oe){
+    const lr = liveRecebimento || {};
+    const d = (lr.docaRows||[]).find(r => normStr(r.ordemEmbarque) === oe);
+    const pt = (lr.portariaRows||[]).find(r => normStr(r.oe) === oe);
+    const placaCarreta = (d && d.placaCarreta) || (pt && pt.placaCarreta) || "";
+    const placaVeiculo = (d && d.placaVeiculo) || (pt && pt.placaVeiculo) || "";
+    const placa = placaCarreta || placaVeiculo;
+    return {
+      placa,
+      doca: (d && d.doca) || (pt && pt.doca) || "",
+      fornecedor: unidadeByPlaca(placaCarreta) || unidadeByPlaca(placaVeiculo) || "",
+      chegada: (d && d.dataChegada) || (pt && pt.dataCheckin) || "",
+      achou: !!(d || pt),
+    };
+  }
+  function prev611Date(iso){
+    const antes = Object.keys(dias611()).filter(d => d < iso).sort();
+    return antes.length ? antes[antes.length-1] : null;
   }
 
   function parseWorkbook(workbook){
@@ -1100,7 +1224,7 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
     const inp = document.createElement("input");
     inp.type="file"; inp.accept=".xlsx,.xls,.csv";
     inp.onchange = e => {
-      if(kind === "portaria" || kind === "wms") handleReportFile(e.target.files, kind);
+      if(kind === "portaria" || kind === "wms" || kind === "mov611") handleReportFile(e.target.files, kind);
       else handleFiles(e.target.files);
     };
     inp.click();
@@ -1117,10 +1241,24 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
     reader.onload = async (e) => {
       try{
         const data = new Uint8Array(e.target.result);
-        const wb = XLSX.read(data, {type:"array", cellDates:true});
+        // CSV exportado do sistema vem em UTF-8 com vírgula decimal ("9120,018"):
+        // lê como texto e sem conversão automática, para não perder acentos nem decimais.
+        const isCsv = /\.csv$/i.test(file.name);
+        const wb = isCsv
+          ? XLSX.read(new TextDecoder("utf-8").decode(data), {type:"string", raw:true})
+          : XLSX.read(data, {type:"array", cellDates:true});
         liveRecebimento = liveRecebimento || {};
         const now = new Date().toISOString();
-        if(kind === "wms"){
+        if(kind === "mov611"){
+          const {dias, linhas} = parse611Workbook(wb);
+          // Cada envio substitui só os dias que vêm no arquivo; os demais dias ficam guardados.
+          const merged = {...(liveRecebimento.mov611Dias||{}), ...dias};
+          const keep = Object.keys(merged).sort().slice(-120);
+          liveRecebimento.mov611Dias = Object.fromEntries(keep.map(d => [d, merged[d]]));
+          liveRecebimento.mov611UploadedAt = now;
+          const ds = Object.keys(dias).sort();
+          liveRecebimento.mov611UploadLog = [{at: now, rowCount: linhas, fileName: file.name, de: ds[0], ate: ds[ds.length-1], dias: ds.length}, ...(liveRecebimento.mov611UploadLog||[])].slice(0,50);
+        } else if(kind === "wms"){
           const rows = parseDocaWorkbook(wb);
           liveRecebimento.docaRows = rows;
           liveRecebimento.docaUploadedAt = now;
@@ -1278,6 +1416,7 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
       <button class="upload-menu-item" data-upload-kind="gq"><span class="umi-icon">${ICON.list}</span>GQ (cargas do dia)</button>
       <button class="upload-menu-item" data-upload-kind="portaria"><span class="umi-icon">${ICON.building}</span>Portaria</button>
       <button class="upload-menu-item" data-upload-kind="wms"><span class="umi-icon">${ICON.box}</span>WMS (doca)</button>
+      <button class="upload-menu-item" data-upload-kind="mov611"><span class="umi-icon">${ICON.scale}</span>611 (descarregado por produto)</button>
     </div>`;
   }
 
@@ -1443,11 +1582,26 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
     const idx = history.findIndex(h=>snapKey(h)===snapKey(cur));
     const prev = idx!==-1 ? history[idx+1] : null;
     const dHoje = prev ? calcDelta(cur.summary.hoje, prev.summary && prev.summary.hoje) : null;
-    const peso = totalPesoDescarregado(cur.loads);
-    const pesoPrev = prev ? totalPesoDescarregado(prev.loads) : null;
-    const dPeso = prev ? calcDelta(peso, pesoPrev) : null;
+    // Peso recebido vem do relatório 611 (o que descarregou de fato no dia anterior).
+    const dias = dias611();
+    const refIso = ref611Date(cur);
+    const refDia = refIso ? dias[refIso] : null;
+    const peso = refDia ? refDia.pesoKg/1000 : 0;
+    const prevIso = refIso ? prev611Date(refIso) : null;
+    const prevDia = prevIso ? dias[prevIso] : null;
+    const dPeso = (refDia && prevDia) ? calcDelta(peso, prevDia.pesoKg/1000) : null;
     const hojeDateLabel = shortDateWithWeekday(cur.date);
-    const pesoDateLabel = shortDateWithWeekday(cur.lastShiftDate);
+    const pesoDateLabel = shortDateWithWeekday(refDia ? refIso : cur.lastShiftDate);
+    let pesoCompare;
+    if(!refDia) pesoCompare = `<div class="stat-compare muted">Envie o relatório 611 ${refIso ? "de "+esc(fmtDateBR(refIso)) : "do dia anterior"} para ver o peso recebido</div>`;
+    else if(!prevDia) pesoCompare = `<div class="stat-compare muted">${fmtInt(refDia.cargas)} cargas · sem dia anterior no 611 para comparar</div>`;
+    else {
+      const diff = peso - prevDia.pesoKg/1000;
+      const up = diff > 0, down = diff < 0;
+      const color = up ? "var(--good)" : down ? "var(--critical)" : "rgba(255,255,255,.65)";
+      const sign = up ? "+" : down ? "-" : "";
+      pesoCompare = `<div class="stat-compare" style="color:${color}">${up ? ICON.trendUp : down ? ICON.trendDown : ""}<span>${sign}${fmtKg(Math.abs(diff))} vs ${esc(shortDateWithWeekday(prevIso))} · ${fmtInt(refDia.cargas)} cargas</span></div>`;
+    }
 
     return `<div style="display:flex; flex-direction:column; height:100%;">
     <div class="kpi-section-label">Cargas e Peso</div>
@@ -1459,8 +1613,8 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
       </div>
       <div class="stat-card dark">
         <div class="kt-top"><div class="stat-label-row"><div class="stat-label" style="margin-bottom:0;">Peso recebido</div>${pesoDateLabel ? `<span class="kpi-section-date">${esc(pesoDateLabel)}</span>` : ""}</div><span class="tile-badge">${ICON.arrowUpRight}</span></div>
-        <div class="stat-row" style="margin-top:11px;"><div class="stat-value">${fmtKg(peso)}</div>${pillDelta(dPeso, true)}</div>
-        ${dayCompareLine(cur, peso, h => totalPesoDescarregado(h.loads), fmtKg)}
+        <div class="stat-row" style="margin-top:11px;"><div class="stat-value">${refDia ? fmtKg(peso) : "—"}</div>${pillDelta(dPeso, true)}</div>
+        ${pesoCompare}
       </div>
     </div>
     </div>`;
@@ -1504,6 +1658,60 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
         <span class="hint">${fmtKgPlain(total)} no total</span>
       </div>
       ${rows.length ? barsChart(rows, {valueFmt: fmtKgPlain}) : `<div class="empty-note">Sem dados de produto.</div>`}
+    </div>`;
+  }
+
+  function renderDescarregado611(cur){
+    const refIso = ref611Date(cur);
+    const dia = refIso ? dias611()[refIso] : null;
+    if(!dia) return `<div class="card"><div class="empty-note">Nenhum dado do relatório 611 ${refIso ? "para "+esc(fmtDateBR(refIso)) : "ainda"}. Envie o 611 pelo botão de upload (“611 (descarregado por produto)”).</div></div>`;
+    const q = desc611Filter.trim().toUpperCase();
+    const toggle = `<div class="toggle-row" style="align-items:center; flex-wrap:wrap;">
+        <button class="toggle-btn ${desc611Mode==='produto'?'active':''}" data-desc611-mode="produto">Por produto</button>
+        <button class="toggle-btn ${desc611Mode==='oe'?'active':''}" data-desc611-mode="oe">Por carga (O.E.)</button>
+        <input id="desc611Search" placeholder="${desc611Mode==='oe' ? "Buscar O.E., placa, fornecedor ou produto…" : "Buscar código ou produto…"}" value="${esc(desc611Filter)}" style="flex:1; max-width:320px; padding:10px 14px; border:1px solid var(--border); border-radius:999px; background:var(--chip); color:var(--ink); font:inherit; font-size:13px;"/>
+      </div>`;
+    const head = `<div class="card-head">
+        <h3>Descarregado em ${esc(fmtDateBR(refIso))}</h3>
+        <span class="hint">${fmtInt(dia.cargas)} cargas · ${fmtInt(dia.caixas)} caixas · compra ${fmtKg(dia.compraKg/1000)} · transferência ${fmtKg(dia.transferenciaKg/1000)}</span>
+      </div>`;
+    if(desc611Mode === "oe"){
+      if(!dia.porOE) return `<div class="card">${head}${toggle}<div class="empty-note">Este dia foi importado antes da visão por O.E. existir. Reenvie o relatório 611 deste dia para ver por carga.</div></div>`;
+      const cargas = dia.porOE.map(c => ({...c, ...cargaByOE(c.oe)}))
+        .filter(c => !q || (c.oe+" "+c.placa+" "+c.fornecedor+" "+c.doca+" "+c.produtos.map(p=>p.cod+" "+p.nome).join(" ")).toUpperCase().includes(q));
+      const body = cargas.length ? cargas.map(c => `
+        <tr>
+          <td class="mono"><span class="strong">${esc(c.oe)}</span></td>
+          <td class="mono">${c.placa ? esc(c.placa) : `<span style="color:var(--ink-muted);" title="O.E. não encontrada no WMS nem na Portaria">—</span>`}</td>
+          <td>${esc(c.fornecedor || "—")}${c.doca ? `<div style="font-size:11.5px; color:var(--ink-muted);">${esc(c.doca)}</div>` : ""}</td>
+          <td><span class="pill pill-neutral">${esc(c.tipo)}</span></td>
+          <td style="font-size:12px; line-height:1.5;">${c.produtos.map(p => `<div><span class="mono">${esc(p.cod)}</span> · ${esc(p.nome)} — <span style="white-space:nowrap;">${fmtInt(Math.round(p.pesoKg))} kg</span></div>`).join("")}</td>
+          <td>${fmtInt(c.caixas)}</td>
+          <td style="white-space:nowrap;">${fmtInt(Math.round(c.pesoKg))} kg</td>
+        </tr>`).join("") : `<tr><td colspan="7"><div class="empty-note">Nenhuma carga neste filtro.</div></td></tr>`;
+      const semPlaca = dia.porOE.filter(c => !cargaByOE(c.oe).achou).length;
+      return `<div class="card">${head}${toggle}
+        ${semPlaca ? `<div style="font-size:12px; margin:-4px 0 10px; color:var(--ink-muted);">${fmtInt(semPlaca)} O.E. sem placa: não aparecem no último WMS (doca) nem na Portaria enviados.</div>` : ""}
+        <div class="table-scroll"><table>
+          <thead><tr><th>O.E.</th><th>Placa</th><th>Fornecedor / doca</th><th>Tipo</th><th>Produtos (cód. · nome — peso)</th><th>Caixas</th><th>Peso</th></tr></thead>
+          <tbody>${body}</tbody>
+        </table></div>
+      </div>`;
+    }
+    const prods = q ? dia.produtos.filter(p => (p.cod+" "+p.nome).toUpperCase().includes(q)) : dia.produtos;
+    const body = prods.length ? prods.map(p => `
+      <tr>
+        <td class="mono">${esc(p.cod)}</td>
+        <td><span class="strong">${esc(p.nome)}</span></td>
+        <td>${fmtInt(p.caixas)}</td>
+        <td>${fmtInt(Math.round(p.pesoKg))} kg</td>
+        <td>${dia.pesoKg ? (p.pesoKg/dia.pesoKg*100).toLocaleString("pt-BR",{maximumFractionDigits:1}) : 0}%</td>
+      </tr>`).join("") : `<tr><td colspan="5"><div class="empty-note">Nenhum produto neste filtro.</div></td></tr>`;
+    return `<div class="card">${head}${toggle}
+      <div class="table-scroll"><table>
+        <thead><tr><th>Cód. produto</th><th>Produto</th><th>Caixas</th><th>Peso</th><th>% do dia</th></tr></thead>
+        <tbody>${body}</tbody>
+      </table></div>
     </div>`;
   }
 
@@ -1856,11 +2064,12 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
 
   function renderReportUploadLog(kind){
     const log = (liveRecebimento && liveRecebimento[kind+"UploadLog"]) || [];
-    if(log.length === 0) return `<div class="empty-note" style="padding:40px 0;">Nenhum relatório de ${kind==="wms"?"WMS (doca)":"Portaria"} enviado ainda.</div>`;
+    const kindLabel = kind==="wms" ? "WMS (doca)" : kind==="mov611" ? "611" : "Portaria";
+    if(log.length === 0) return `<div class="empty-note" style="padding:40px 0;">Nenhum relatório ${esc(kindLabel)} enviado ainda.</div>`;
     return log.map((entry,i) => `<div class="upload-row">
       <div class="upload-row-main">
         <div class="upload-row-date">${esc(fmtDateTimeBR(entry.at))}${i===0?` <span class="hm-periodo">mais recente</span>`:""}</div>
-        <div class="upload-row-meta">${esc(entry.fileName||"arquivo enviado")}</div>
+        <div class="upload-row-meta">${esc(entry.fileName||"arquivo enviado")}${entry.de ? ` · dias ${esc(fmtDateBR(entry.de))} a ${esc(fmtDateBR(entry.ate))}` : ""}</div>
       </div>
       <div class="upload-row-stats">
         <div><b>${fmtInt(entry.rowCount)}</b>linhas</div>
@@ -1903,6 +2112,7 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
       gq: {label:"GQ (cargas do dia)", sub:"Todas as planilhas já enviadas, por dia e período. Envie uma nova, reenvie um dia corrigido ou exclua um envio."},
       portaria: {label:"Portaria", sub:"Histórico de relatórios de Portaria enviados. Cada envio substitui os dados ao vivo da página Recebimento MP."},
       wms: {label:"WMS (doca)", sub:"Histórico de relatórios de Doca (WMS) enviados. Cada envio substitui os dados ao vivo da página Recebimento MP."},
+      mov611: {label:"611", sub:"Histórico do relatório 611 (Movimentação de Estoque). Ele define o que foi descarregado em cada dia, por código de produto. Cada envio atualiza só os dias que vêm no arquivo."},
     };
     return `<div class="uploads-page">
       <div class="uploads-page-head">
@@ -1919,6 +2129,7 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
         <button class="toggle-btn ${uploadsPageTab==='gq'?'active':''}" data-uploads-tab="gq">${tabMeta.gq.label}</button>
         <button class="toggle-btn ${uploadsPageTab==='portaria'?'active':''}" data-uploads-tab="portaria">${tabMeta.portaria.label}</button>
         <button class="toggle-btn ${uploadsPageTab==='wms'?'active':''}" data-uploads-tab="wms">${tabMeta.wms.label}</button>
+        <button class="toggle-btn ${uploadsPageTab==='mov611'?'active':''}" data-uploads-tab="mov611">${tabMeta.mov611.label}</button>
       </div>
       ${uploadsPageTab === "gq" ? `<div class="uploads-list">
         ${history.length ? rows : `<div class="empty-note" style="padding:40px 0;">Nenhuma planilha enviada ainda.</div>`}
@@ -2018,6 +2229,8 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
               ${renderProdutosChart(cur)}
               ${renderSideColumn(cur)}
             </div>
+            ${(() => { const ri = ref611Date(cur), d = ri ? dias611()[ri] : null;
+              return sectionWrap("desc611", ICON.scale, "Descarregado no dia anterior (611)", d ? `${fmtInt(d.produtos.length)} produtos · ${fmtKg(d.pesoKg/1000)}` : "sem dados do 611", renderDescarregado611(cur)); })()}
             ${sectionWrap("trancadas", ICON.lock, "Todas as cargas trancadas", `${fmtInt((cur.trancadas||[]).length)} no total`, renderTrancadasFull(cur))}
             ${sectionWrap("loads", ICON.list, "Todas as cargas do dia", `${fmtInt((cur.loads||[]).length)} carretas · ${fmtKg(totalPeso(cur.loads))}`, renderLoadsFull(cur))}
           `)}
@@ -2049,6 +2262,7 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
         if(kind === "gq") openHiddenInput();
         else if(kind === "portaria") openHiddenInput("portaria");
         else if(kind === "wms") openHiddenInput("wms");
+        else if(kind === "mov611") openHiddenInput("mov611");
         render();
       };
     });
@@ -2234,6 +2448,25 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
         loadsFilter = e.target.value;
         collapsed.loads = false;
         searchHadFocus = true;
+        clearTimeout(searchDebounce);
+        searchDebounce = setTimeout(render, 250);
+      };
+    }
+
+    document.querySelectorAll("button[data-desc611-mode]").forEach(b => {
+      b.onclick = () => { desc611Mode = b.getAttribute("data-desc611-mode"); render(); };
+    });
+    const desc611Search = $("#desc611Search");
+    if(desc611Search){
+      if(desc611HadFocus){
+        desc611Search.focus();
+        const val = desc611Search.value;
+        desc611Search.setSelectionRange(val.length, val.length);
+        desc611HadFocus = false;
+      }
+      desc611Search.oninput = (e) => {
+        desc611Filter = e.target.value;
+        desc611HadFocus = true;
         clearTimeout(searchDebounce);
         searchDebounce = setTimeout(render, 250);
       };

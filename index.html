@@ -1645,8 +1645,22 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
     return Array.from(byProduto, ([nome,peso]) => ({nome,peso})).sort((a,b)=>b.peso-a.peso);
   }
 
+  // Produtos para os cards "Produtos por peso" e "Maiores volumes": usa o relatório 611
+  // (descarregado de fato, por código de produto) do dia de referência. Sem 611 para
+  // esse dia, cai para a coluna "Produto" do GQ (cargas ainda no pátio).
+  function produtosReferencia(cur){
+    const refIso = ref611Date(cur);
+    const dia = refIso ? dias611()[refIso] : null;
+    if(dia) return {
+      fonte: "611", refIso,
+      lista: dia.produtos.map(p => ({nome: p.cod + " · " + p.nome, peso: p.pesoKg/1000})),
+    };
+    return {fonte: "GQ", refIso, lista: groupByProduto(cur)};
+  }
+
   function renderProdutosChart(cur){
-    const produtos = groupByProduto(cur);
+    const ref = produtosReferencia(cur);
+    const produtos = ref.lista;
     const total = produtos.reduce((s,p)=>s+p.peso,0);
     const top = produtos.slice(0,8);
     const restPeso = produtos.slice(8).reduce((s,p)=>s+p.peso,0);
@@ -1654,8 +1668,8 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
     if(restPeso>0) rows.push({label:"Outros", value:restPeso});
     return `<div class="card">
       <div class="card-head">
-        <h3>Produtos por peso</h3>
-        <span class="hint">${fmtKgPlain(total)} no total</span>
+        <h3>${ref.fonte === "611" ? `Produtos descarregados em ${esc(shortDateWithWeekday(ref.refIso))}` : "Produtos por peso (no pátio)"}</h3>
+        <span class="hint">${fmtKgPlain(total)} no total · ${ref.fonte === "611" ? "fonte: 611 (cód. produto)" : `fonte: GQ — envie o 611${ref.refIso ? " de "+esc(fmtDateBR(ref.refIso)) : ""}`}</span>
       </div>
       ${rows.length ? barsChart(rows, {valueFmt: fmtKgPlain}) : `<div class="empty-note">Sem dados de produto.</div>`}
     </div>`;
@@ -1765,7 +1779,8 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
     const sa = cur.statusAnalises || {analisada:0,analisar:0,trancada:0,total:0};
     const okCount = sa.analisada + sa.analisar;
     const pct = sa.total ? Math.round((okCount/sa.total)*100) : 0;
-    const topProdutos = groupByProduto(cur).slice(0,3);
+    const refProd = produtosReferencia(cur);
+    const topProdutos = refProd.lista.slice(0,3);
     const maxPeso = Math.max(1, ...topProdutos.map(p=>p.peso));
 
     return `<div class="col-side">
@@ -1777,7 +1792,7 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
         <button class="btn-white" id="btnGoLiberadas">Ver cargas liberadas</button>
       </div>
       ${topProdutos.length ? `<div class="highlight-card">
-        <div class="highlight-top"><span class="highlight-dot"></span><span class="highlight-title">Maiores volumes do dia</span></div>
+        <div class="highlight-top"><span class="highlight-dot"></span><span class="highlight-title">${refProd.fonte === "611" ? `Maiores volumes descarregados · ${esc(shortDateWithWeekday(refProd.refIso))}` : "Maiores volumes no pátio (GQ)"}</span></div>
         <div class="hbars">
           ${topProdutos.map(p => {
             const w = Math.max(4, Math.round((p.peso/maxPeso)*100));

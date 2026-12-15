@@ -18,6 +18,7 @@
     --ink-2:#54544e;
     --ink-muted:#94948c;
     --border:rgba(13,13,12,0.08);
+    --border-card:rgba(13,13,12,0.14);
     --accent:#35d359;
     --accent-2:#22b346;
     --accent-ink:#1c8a3c;
@@ -47,6 +48,7 @@
     --ink-2:#c3c6cc;
     --ink-muted:#84878f;
     --border:rgba(255,255,255,0.10);
+    --border-card:rgba(255,255,255,0.16);
     --accent-ink:#6fe39a;
     --accent-soft:#173321;
     --good:#4ade80;
@@ -500,6 +502,19 @@
 
   footer{text-align:center; color:var(--ink-muted); font-size:11.5px; padding:22px 0 6px;}
 
+  /* borda um pouco mais forte nos cards claros */
+  .kpi-tile, .stat-card:not(.dark), .card, .card-flat, .rc-kpi-card{border:1px solid var(--border-card);}
+
+  /* grupos de KPIs: último dia de descarga | hoje */
+  .kpi-groups{display:grid; grid-template-columns:1fr 2fr; gap:14px; align-items:stretch; margin-bottom:16px;}
+  .kpi-group{border:1.5px solid var(--border-card); border-radius:28px; padding:14px 14px 16px; background:var(--shell); display:flex; flex-direction:column;}
+  .kpi-group-head{display:flex; align-items:center; gap:10px; margin:2px 6px 12px; font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-2);}
+  .kpi-group-head .kg-dot{width:8px; height:8px; border-radius:99px; background:var(--ink-muted);}
+  .kpi-group.today .kpi-group-head .kg-dot{background:var(--accent);}
+  .kpi-group-body{display:grid; gap:14px; flex:1;}
+  .kpi-group.today .kpi-group-body{grid-template-columns:1fr 1fr;}
+  @media (max-width:980px){ .kpi-groups{grid-template-columns:1fr;} }
+  @media (max-width:600px){ .kpi-group.today .kpi-group-body{grid-template-columns:1fr;} }
   .shell.compact .kpi-tile, .shell.compact .stat-card, .shell.compact .card, .shell.compact .card-flat, .shell.compact .dark-card, .shell.compact .highlight-card{padding:8px 11px;}
   .shell.compact .kpi-tile{min-height:0;}
   .shell.compact tbody td, .shell.compact thead th{padding:6px 9px;}
@@ -2231,10 +2246,18 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
               <button class="pager-btn" id="btnPrevDay" ${canPrev?"":"disabled"} title="Dia anterior">${ICON.chevLeft}</button>
               <button class="pager-btn" id="btnNextDay" ${canNext?"":"disabled"} title="Próximo dia">${ICON.chevRight}</button>
             </div>
-            <div class="grid-3 kpi-blocks-row" style="margin-bottom:16px;">
-              <div>${renderKpis(cur)}</div>
-              <div>${renderStatusKpis(cur)}</div>
-              <div>${renderTotalPesoStack(cur)}</div>
+            <div class="kpi-groups kpi-blocks-row">
+              <div class="kpi-group prev">
+                <div class="kpi-group-head"><span class="kg-dot"></span>Último dia de descarga${cur.lastShiftDate ? ` · ${esc(fmtDateBR(cur.lastShiftDate))}` : ""}</div>
+                <div class="kpi-group-body"><div>${renderKpis(cur)}</div></div>
+              </div>
+              <div class="kpi-group today">
+                <div class="kpi-group-head"><span class="kg-dot"></span>Hoje · ${esc(fmtDateBR(cur.date))}</div>
+                <div class="kpi-group-body">
+                  <div>${renderStatusKpis(cur)}</div>
+                  <div>${renderTotalPesoStack(cur)}</div>
+                </div>
+              </div>
             </div>
             <div class="grid-main-side">
               ${renderChartCard(cur)}
